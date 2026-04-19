@@ -17,6 +17,8 @@
 }
 
 :root {
+  --font-body-pixeled: "Body Pixeled", "Trebuchet MS", "Verdana", sans-serif;
+  --font-display-pixeled: "Pixeled", "Impact", "Haettenschweiler", sans-serif;
   --background: #070303;
   --foreground: #faf6f2;
   --bb-bg: #070303;
@@ -50,8 +52,8 @@
   --color-bb-accent-soft: var(--bb-accent-soft);
   --color-bb-accent-deep: var(--bb-accent-deep);
   --color-bb-selection-ink: var(--bb-selection-ink);
-  --font-sans: "Body Pixeled", "Trebuchet MS", "Verdana", sans-serif;
-  --font-display: "Pixeled", "Impact", "Haettenschweiler", sans-serif;
+  --font-sans: var(--font-body-pixeled);
+  --font-display: var(--font-display-pixeled);
   --font-mono: "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
 }
 
@@ -67,9 +69,9 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans);
+  font-family: var(--font-body-pixeled);
   image-rendering: pixelated;
-  text-rendering: geometricPrecision;
+  text-rendering: auto;
 }
 
 ::selection {
