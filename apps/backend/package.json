@@ -10,7 +10,7 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "elysia": "1.3.21"
+    "@repo/api": "workspace:*"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

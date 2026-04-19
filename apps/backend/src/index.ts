@@ -1,15 +1,7 @@
-import { Elysia } from "elysia";
+import { createApi } from "@repo/api";
 
 const port = Number(process.env.PORT ?? 3001);
 
-const app = new Elysia()
-  .get("/", () => ({
-    name: "backend",
-    status: "ok",
-  }))
-  .get("/health", () => ({
-    status: "ok",
-  }))
-  .listen(port);
+const app = createApi().listen(port);
 
 console.log(`Elysia backend listening on http://${app.server?.hostname}:${app.server?.port}`);

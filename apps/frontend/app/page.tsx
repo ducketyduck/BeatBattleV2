@@ -1,65 +1,43 @@
-import Image from "next/image";
+import { api } from "@/lib/api-client";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+async function loadApiState() {
+  const health = await api.api.health.get();
+  const battle = await api.api.battles({ id: "spring-finals" }).get();
+
+  return {
+    battle: battle.data,
+    health: health.data,
+  };
+}
+
+export default async function Home() {
+  const { battle, health } = await loadApiState();
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="min-h-screen bg-stone-950 px-6 py-16 text-stone-100">
+      <div className="mx-auto flex max-w-4xl flex-col gap-8">
+        <div className="space-y-3">
+          <p className="text-sm uppercase tracking-[0.3em] text-amber-300">Eden + Elysia</p>
+          <h1 className="text-4xl font-semibold tracking-tight">Frontend and backend now share one typed API contract.</h1>
+          <p className="max-w-2xl text-base leading-7 text-stone-300">
+            This page is calling the backend through Eden Treaty with the route types inferred from the shared Elysia app definition in the workspace.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <section className="rounded-3xl border border-stone-800 bg-stone-900/70 p-6">
+            <p className="text-sm uppercase tracking-[0.2em] text-stone-400">Health</p>
+            <pre className="mt-4 overflow-x-auto text-sm text-emerald-300">{JSON.stringify(health, null, 2)}</pre>
+          </section>
+
+          <section className="rounded-3xl border border-stone-800 bg-stone-900/70 p-6">
+            <p className="text-sm uppercase tracking-[0.2em] text-stone-400">Sample Battle</p>
+            <pre className="mt-4 overflow-x-auto text-sm text-sky-300">{JSON.stringify(battle, null, 2)}</pre>
+          </section>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
