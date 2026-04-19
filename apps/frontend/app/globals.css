@@ -1,26 +1,122 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #120909;
+  --foreground: #f6eee7;
+  --bb-bg: #120909;
+  --bb-surface: #1c0d0d;
+  --bb-ink: #f6eee7;
+  --bb-muted: #c7ad9e;
+  --bb-muted-strong: #8c7368;
+  --bb-border: #231313;
+  --bb-accent: #ff4d3d;
+  --bb-accent-soft: #ff7e6f;
+  --bb-accent-deep: #a91d20;
+  --bb-shadow: rgba(0, 0, 0, 0.42);
+  --bb-selection-ink: #140808;
+  --bb-grid: rgba(255, 77, 61, 0.1);
+  --bb-scanline-dark: rgba(0, 0, 0, 0.25);
+  --bb-scanline-red: rgba(255, 0, 0, 0.06);
+  --bb-scanline-green: rgba(0, 255, 0, 0.02);
+  --bb-scanline-blue: rgba(0, 0, 255, 0.06);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --color-bb-bg: var(--bb-bg);
+  --color-bb-surface: var(--bb-surface);
+  --color-bb-ink: var(--bb-ink);
+  --color-bb-muted: var(--bb-muted);
+  --color-bb-muted-strong: var(--bb-muted-strong);
+  --color-bb-border: var(--bb-border);
+  --color-bb-accent: var(--bb-accent);
+  --color-bb-accent-soft: var(--bb-accent-soft);
+  --color-bb-accent-deep: var(--bb-accent-deep);
+  --color-bb-selection-ink: var(--bb-selection-ink);
+  --font-sans: "Trebuchet MS", "Verdana", sans-serif;
+  --font-display: "Impact", "Haettenschweiler", "Arial Narrow Bold", sans-serif;
   --font-mono: "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--background);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  image-rendering: pixelated;
+  text-rendering: geometricPrecision;
+}
+
+::selection {
+  background: var(--bb-accent);
+  color: var(--bb-selection-ink);
+}
+
+@keyframes bb-marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.bb-marquee {
+  animation: bb-marquee 20s linear infinite;
+}
+
+.bb-red-grid {
+  background-image:
+    linear-gradient(to right, var(--bb-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bb-grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.bb-scanlines {
+  position: relative;
+}
+
+.bb-scanlines::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(transparent 50%, var(--bb-scanline-dark) 50%),
+    linear-gradient(
+      90deg,
+      var(--bb-scanline-red),
+      var(--bb-scanline-green),
+      var(--bb-scanline-blue)
+    );
+  background-size: 100% 4px, 3px 100%;
+}
+
+.bb-menu-item {
+  transition:
+    transform 120ms steps(2, end),
+    background-color 120ms steps(2, end),
+    color 120ms steps(2, end),
+    box-shadow 120ms steps(2, end),
+    border-color 120ms steps(2, end);
+}
+
+.bb-menu-item:hover {
+  background-color: var(--bb-accent);
+  color: var(--bb-selection-ink);
+  transform: translateX(16px);
+  box-shadow:
+    -16px 0 0 0 var(--bb-bg),
+    -20px 0 0 0 var(--bb-accent);
+  border-color: var(--bb-selection-ink);
 }

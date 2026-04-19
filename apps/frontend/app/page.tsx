@@ -1,43 +1,36 @@
-import { api } from "@/lib/api-client";
+"use client";
 
-export const dynamic = "force-dynamic";
+import React from "react";
+import { Press_Start_2P, VT323 } from "next/font/google";
+import { PlayMenuFooter } from "./components/play-menu-footer";
+import { PlayMenuHeader } from "./components/play-menu-header";
+import { PlayMenuNav } from "./components/play-menu-nav";
+import { PlayMenuShell } from "./components/play-menu-shell";
 
-async function loadApiState() {
-  const health = await api.api.health.get();
-  const battle = await api.api.battles({ id: "spring-finals" }).get();
+const pressStart = Press_Start_2P({ weight: "400", subsets: ["latin"] });
+const vt323 = VT323({ weight: "400", subsets: ["latin"] });
 
-  return {
-    battle: battle.data,
-    health: health.data,
-  };
-}
+const menuItems = [
+  { label: "QUICK BATTLE", sublabel: "MATCHMAKE INSTANTLY" },
+  { label: "TOURNAMENT", sublabel: "RANKED BRACKETS" },
+  { label: "BEAT GARAGE", sublabel: "YOUR BEATS" },
+  { label: "SETTINGS", sublabel: "AUDIO & DISPLAY" },
+] as const;
 
-export default async function Home() {
-  const { battle, health } = await loadApiState();
-
+export default function PlayMenu() {
   return (
-    <main className="min-h-screen bg-stone-950 px-6 py-16 text-stone-100">
-      <div className="mx-auto flex max-w-4xl flex-col gap-8">
-        <div className="space-y-3">
-          <p className="text-sm uppercase tracking-[0.3em] text-amber-300">Eden + Elysia</p>
-          <h1 className="text-4xl font-semibold tracking-tight">Frontend and backend now share one typed API contract.</h1>
-          <p className="max-w-2xl text-base leading-7 text-stone-300">
-            This page is calling the backend through Eden Treaty with the route types inferred from the shared Elysia app definition in the workspace.
-          </p>
+    <PlayMenuShell displayClassName={pressStart.className}>
+      <PlayMenuHeader monoClassName={vt323.className} />
+      <section className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-6 md:px-12 lg:px-24">
+        <div className="flex w-full flex-col gap-12 lg:flex-row">
+          <PlayMenuNav
+            items={menuItems}
+            displayClassName={pressStart.className}
+            monoClassName={vt323.className}
+          />
         </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <section className="rounded-3xl border border-stone-800 bg-stone-900/70 p-6">
-            <p className="text-sm uppercase tracking-[0.2em] text-stone-400">Health</p>
-            <pre className="mt-4 overflow-x-auto text-sm text-emerald-300">{JSON.stringify(health, null, 2)}</pre>
-          </section>
-
-          <section className="rounded-3xl border border-stone-800 bg-stone-900/70 p-6">
-            <p className="text-sm uppercase tracking-[0.2em] text-stone-400">Sample Battle</p>
-            <pre className="mt-4 overflow-x-auto text-sm text-sky-300">{JSON.stringify(battle, null, 2)}</pre>
-          </section>
-        </div>
-      </div>
-    </main>
+      </section>
+      <PlayMenuFooter monoClassName={vt323.className} />
+    </PlayMenuShell>
   );
 }

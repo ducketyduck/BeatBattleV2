@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "BeatBattle API Console",
-  description: "Typed frontend integration for the BeatBattle backend API",
+  title: "BeatBattle Play Menu",
+  description: "Pixel-modern play menu for BeatBattle with a hard-edged arcade lobby aesthetic.",
 };
 
 export default function RootLayout({
