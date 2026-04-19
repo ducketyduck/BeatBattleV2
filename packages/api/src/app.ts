@@ -1,7 +1,10 @@
 import { Elysia, t } from "elysia";
 import type { AuthenticatedUser } from "@repo/auth";
 
-type SessionResolver = (request: Request) => Promise<AuthenticatedUser | null>;
+export type SessionUser = AuthenticatedUser;
+export type SessionResolver = (
+  request: Request,
+) => Promise<AuthenticatedUser | null>;
 
 export interface CreateApiOptions {
   resolveSession?: SessionResolver;
@@ -26,7 +29,7 @@ const battleParams = t.Object({
   id: t.String({ minLength: 1 }),
 });
 
-async function resolveSessionWithBetterAuth(request: Request) {
+export async function resolveSessionWithBetterAuth(request: Request) {
   const { getSessionUserFromHeaders } = await import("@repo/auth");
 
   return getSessionUserFromHeaders(request.headers);

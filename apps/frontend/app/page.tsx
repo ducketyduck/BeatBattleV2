@@ -1,8 +1,9 @@
 import Image from "next/image";
 import { headers } from "next/headers";
+import { ROOM_CODE_PARAM } from "@repo/api/rooms";
 import { PlayMenuFooter } from "./components/play-menu-footer";
+import { PlayMenuExperience } from "./components/play-menu-experience";
 import { PlayMenuHeader } from "./components/play-menu-header";
-import { PlayMenuNav } from "./components/play-menu-nav";
 import { PlayMenuShell } from "./components/play-menu-shell";
 import { auth } from "../lib/auth";
 
@@ -19,10 +20,24 @@ const menuItems = [
   },
 ] as const;
 
-export default async function PlayMenu() {
+type PlayMenuPageProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function PlayMenu({
+  searchParams,
+}: PlayMenuPageProps) {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const roomCodeParam = resolvedSearchParams[ROOM_CODE_PARAM];
+  const initialRoomCode =
+    typeof roomCodeParam === "string"
+      ? roomCodeParam
+      : Array.isArray(roomCodeParam)
+        ? roomCodeParam[0] ?? null
+        : null;
 
   return (
     <PlayMenuShell>
@@ -44,7 +59,11 @@ export default async function PlayMenu() {
               Beat Battle
             </h1>
           </div>
-          <PlayMenuNav items={menuItems} />
+          <PlayMenuExperience
+            items={menuItems}
+            initialSession={session}
+            initialRoomCode={initialRoomCode}
+          />
         </div>
       </section>
       <PlayMenuFooter />

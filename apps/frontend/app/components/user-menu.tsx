@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -14,28 +15,25 @@ export function UserMenu({ initialSession }: UserMenuProps) {
   const pathname = usePathname();
   const dropdownId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isOpen, setIsOpen] = useState(false);
+  const [openPathname, setOpenPathname] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const sessionState = authClient.useSession();
   const session = sessionState.data ?? initialSession;
   const avatarUrl = session?.user.image ?? null;
   const avatarFallback = session?.user.name.slice(0, 1).toUpperCase() ?? "?";
-
-  useEffect(() => {
-    setIsOpen(false);
-  }, [pathname]);
+  const isOpen = openPathname === pathname;
 
   useEffect(() => {
     function handlePointerDown(event: PointerEvent) {
       if (!containerRef.current?.contains(event.target as Node)) {
-        setIsOpen(false);
+        setOpenPathname(null);
       }
     }
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setIsOpen(false);
+        setOpenPathname(null);
       }
     }
 
@@ -54,7 +52,7 @@ export function UserMenu({ initialSession }: UserMenuProps) {
     const result = await authClient.signOut({
       fetchOptions: {
         onSuccess: () => {
-          setIsOpen(false);
+          setOpenPathname(null);
           startTransition(() => {
             window.location.href = "/";
           });
@@ -84,15 +82,22 @@ export function UserMenu({ initialSession }: UserMenuProps) {
         type="button"
         aria-expanded={isOpen}
         aria-controls={dropdownId}
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() =>
+          setOpenPathname((currentPathname) =>
+            currentPathname === pathname ? null : pathname,
+          )
+        }
         className="bb-menu-item bb-user-trigger group relative inline-flex min-w-[13rem] items-center justify-between gap-3 border-2 border-bb-border/60 bg-transparent px-3 py-2.5 text-left uppercase text-bb-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bb-accent md:min-w-[15rem]"
       >
         <span className="flex min-w-0 items-center gap-3">
           {avatarUrl ? (
             <span className="mt-1 aspect-square h-full max-h-[3rem] shrink-0 self-stretch overflow-hidden border-2 border-bb-accent transition-[filter,border-color] duration-100 [transition-timing-function:steps(2,end)] group-hover:invert group-hover:border-bb-selection-ink md:max-h-[3.25rem]">
-              <img
+              <Image
                 src={avatarUrl}
                 alt={`${session.user.name} avatar`}
+                width={52}
+                height={52}
+                unoptimized
                 className="h-full w-full object-cover [image-rendering:auto]"
                 referrerPolicy="no-referrer"
               />

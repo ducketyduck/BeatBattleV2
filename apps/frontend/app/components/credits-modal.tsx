@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect } from "react";
 
 type CreditEntry = {
@@ -85,9 +86,12 @@ export function CreditsModal({ isOpen, onClose, entries }: CreditsModalProps) {
                 >
                   {entry.avatarUrl ? (
                     <span className="h-11 w-11 shrink-0 overflow-hidden border-2 border-bb-accent">
-                      <img
+                      <Image
                         src={entry.avatarUrl}
                         alt={`${entry.name} avatar`}
+                        width={44}
+                        height={44}
+                        unoptimized
                         className="h-full w-full object-cover [image-rendering:auto]"
                         referrerPolicy="no-referrer"
                       />

@@ -156,3 +156,79 @@ body {
   background: var(--bb-surface);
   transform: rotate(45deg);
 }
+
+@keyframes bb-panel-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.bb-room-overlay {
+  background:
+    radial-gradient(circle at top, rgba(255, 77, 61, 0.1), transparent 30%),
+    radial-gradient(circle at bottom right, rgba(169, 29, 32, 0.18), transparent 35%);
+}
+
+.bb-room-panel {
+  animation: bb-panel-rise 180ms steps(4, end);
+  background-image:
+    linear-gradient(rgba(255, 77, 61, 0.08), rgba(255, 77, 61, 0.01)),
+    linear-gradient(90deg, rgba(255, 77, 61, 0.05) 1px, transparent 1px),
+    linear-gradient(rgba(255, 77, 61, 0.05) 1px, transparent 1px);
+  background-size: auto, 26px 26px, 26px 26px;
+  background-position: center, center, center;
+}
+
+.bb-room-side {
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 77, 61, 0.1),
+    rgba(18, 8, 8, 0.2) 30%,
+    rgba(18, 8, 8, 0.85)
+  );
+}
+
+.bb-room-side-header {
+  position: relative;
+  padding-bottom: 1rem;
+}
+
+.bb-room-side-header::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 77, 61, 0),
+    rgba(255, 77, 61, 0.95),
+    rgba(255, 77, 61, 0)
+  );
+}
+
+.bb-room-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.bb-room-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.035),
+    transparent 30%,
+    transparent 75%,
+    rgba(255, 77, 61, 0.06)
+  );
+}

@@ -1,3 +1,5 @@
+"use client";
+
 type MenuItem = {
   label: string;
   sublabel: string;
@@ -6,10 +8,14 @@ type MenuItem = {
 
 type PlayMenuNavProps = {
   items: readonly MenuItem[];
+  activeLabel?: string | null;
+  onSelect?: (item: MenuItem) => void;
 };
 
 export function PlayMenuNav({
   items,
+  activeLabel = null,
+  onSelect,
 }: PlayMenuNavProps) {
   return (
     <nav className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-1.5">
@@ -17,8 +23,11 @@ export function PlayMenuNav({
         <button
           key={item.label}
           type="button"
+          onClick={() => onSelect?.(item)}
           className={`bb-menu-item group relative flex w-full cursor-pointer flex-col items-center gap-y-2 overflow-hidden border-2 px-4 text-center uppercase md:gap-y-2.5 ${
-            item.featured
+            activeLabel === item.label
+              ? "border-bb-selection-ink bg-bb-accent py-3.5 text-bb-selection-ink shadow-[0_3px_0_0_var(--bb-bg),0_6px_0_0_var(--bb-accent-deep)]"
+              : item.featured
               ? "border-bb-accent bg-bb-accent/12 py-3.5 shadow-[0_0_0_2px_rgba(255,77,61,0.16)]"
               : "border-bb-border/60 bg-transparent py-2.5"
           }`}
@@ -34,7 +43,9 @@ export function PlayMenuNav({
           </span>
           <span
             className={`font-sans transition-colors group-hover:text-bb-selection-ink ${
-              item.featured
+              activeLabel === item.label
+                ? "text-[0.8rem] text-bb-selection-ink/80 md:text-xl"
+                : item.featured
                 ? "text-[0.8rem] text-bb-muted md:text-xl"
                 : "text-sm text-bb-muted-strong md:text-lg"
             }`}

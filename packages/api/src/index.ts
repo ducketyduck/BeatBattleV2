@@ -1,2 +1,3 @@
-export { createApi } from "./app.js";
-export type { App } from "./app.js";
+export { createApi, resolveSessionWithBetterAuth } from "./app";
+export type { App, SessionResolver, SessionUser } from "./app";
+export * from "./rooms";
