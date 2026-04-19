@@ -6,13 +6,11 @@ import { authClient } from "../../lib/auth-client";
 type DiscordSignInButtonProps = {
   callbackURL?: string;
   className?: string;
-  monoClassName: string;
 };
 
 export function DiscordSignInButton({
   callbackURL = "/",
   className,
-  monoClassName,
 }: DiscordSignInButtonProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const sessionState = authClient.useSession();
@@ -41,7 +39,7 @@ export function DiscordSignInButton({
         {sessionState.isPending ? "CONTACTING DISCORD..." : "SIGN IN WITH DISCORD"}
       </button>
       {errorMessage ? (
-        <p className={`text-lg text-[#ff9d95] ${monoClassName}`}>{errorMessage}</p>
+        <p className="font-sans text-lg text-[#ff9d95]">{errorMessage}</p>
       ) : null}
     </div>
   );

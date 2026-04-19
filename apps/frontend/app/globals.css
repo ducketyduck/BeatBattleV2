@@ -1,24 +1,40 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Pixeled";
+  src: url("/fonts/Pixeled.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Body Pixeled";
+  src: url("/fonts/BodyPixeled.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --background: #120909;
-  --foreground: #f6eee7;
-  --bb-bg: #120909;
-  --bb-surface: #1c0d0d;
-  --bb-ink: #f6eee7;
-  --bb-muted: #c7ad9e;
-  --bb-muted-strong: #8c7368;
-  --bb-border: #231313;
+  --background: #070303;
+  --foreground: #faf6f2;
+  --bb-bg: #070303;
+  --bb-surface: #120808;
+  --bb-ink: #faf6f2;
+  --bb-muted: #cbb8ae;
+  --bb-muted-strong: #9a8278;
+  --bb-border: #1a1010;
   --bb-accent: #ff4d3d;
   --bb-accent-soft: #ff7e6f;
   --bb-accent-deep: #a91d20;
   --bb-shadow: rgba(0, 0, 0, 0.42);
   --bb-selection-ink: #140808;
-  --bb-grid: rgba(255, 77, 61, 0.1);
+  --bb-grid: rgba(255, 77, 61, 0.075);
   --bb-scanline-dark: rgba(0, 0, 0, 0.25);
-  --bb-scanline-red: rgba(255, 0, 0, 0.06);
-  --bb-scanline-green: rgba(0, 255, 0, 0.02);
-  --bb-scanline-blue: rgba(0, 0, 255, 0.06);
+  --bb-scanline-red: rgba(255, 0, 0, 0.03);
+  --bb-scanline-green: rgba(0, 255, 0, 0.01);
+  --bb-scanline-blue: rgba(0, 0, 255, 0.03);
 }
 
 @theme inline {
@@ -34,8 +50,8 @@
   --color-bb-accent-soft: var(--bb-accent-soft);
   --color-bb-accent-deep: var(--bb-accent-deep);
   --color-bb-selection-ink: var(--bb-selection-ink);
-  --font-sans: "Trebuchet MS", "Verdana", sans-serif;
-  --font-display: "Impact", "Haettenschweiler", "Arial Narrow Bold", sans-serif;
+  --font-sans: "Body Pixeled", "Trebuchet MS", "Verdana", sans-serif;
+  --font-display: "Pixeled", "Impact", "Haettenschweiler", sans-serif;
   --font-mono: "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
 }
 
@@ -60,18 +76,18 @@ body {
   color: var(--bb-selection-ink);
 }
 
-@keyframes bb-marquee {
+@keyframes bb-float-chili {
   from {
-    transform: translateX(0);
+    transform: translateY(0);
   }
 
   to {
-    transform: translateX(-50%);
+    transform: translateY(-10px);
   }
 }
 
-.bb-marquee {
-  animation: bb-marquee 20s linear infinite;
+.bb-float-chili {
+  animation: bb-float-chili 2s ease-in-out infinite alternate;
 }
 
 .bb-red-grid {
@@ -114,45 +130,15 @@ body {
 .bb-menu-item:hover {
   background-color: var(--bb-accent);
   color: var(--bb-selection-ink);
-  transform: translateX(16px);
+  transform: translateY(-3px);
   box-shadow:
-    -16px 0 0 0 var(--bb-bg),
-    -20px 0 0 0 var(--bb-accent);
+    0 3px 0 0 var(--bb-bg),
+    0 6px 0 0 var(--bb-accent-deep);
   border-color: var(--bb-selection-ink);
 }
 
-.bb-login-chip,
-.bb-user-trigger,
 .bb-user-dropdown {
   position: relative;
-  box-shadow: 0 0 0 1px rgba(255, 77, 61, 0.05);
-}
-
-.bb-login-chip,
-.bb-user-trigger {
-  overflow: hidden;
-}
-
-.bb-login-chip::before,
-.bb-user-trigger::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.08),
-    transparent 28%,
-    transparent 72%,
-    rgba(255, 77, 61, 0.08)
-  );
-  opacity: 0;
-  transition: opacity 180ms ease;
-  pointer-events: none;
-}
-
-.bb-login-chip:hover::before,
-.bb-user-trigger:hover::before {
-  opacity: 1;
 }
 
 .bb-user-dropdown::before {

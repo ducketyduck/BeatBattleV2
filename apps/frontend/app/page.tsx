@@ -1,13 +1,10 @@
-import { Press_Start_2P, VT323 } from "next/font/google";
+import Image from "next/image";
 import { headers } from "next/headers";
 import { PlayMenuFooter } from "./components/play-menu-footer";
 import { PlayMenuHeader } from "./components/play-menu-header";
 import { PlayMenuNav } from "./components/play-menu-nav";
 import { PlayMenuShell } from "./components/play-menu-shell";
 import { auth } from "../lib/auth";
-
-const pressStart = Press_Start_2P({ weight: "400", subsets: ["latin"] });
-const vt323 = VT323({ weight: "400", subsets: ["latin"] });
 
 const menuItems = [
   { label: "QUICK BATTLE", sublabel: "MATCHMAKE INSTANTLY" },
@@ -22,18 +19,29 @@ export default async function PlayMenu() {
   });
 
   return (
-    <PlayMenuShell displayClassName={pressStart.className}>
-      <PlayMenuHeader initialSession={session} monoClassName={vt323.className} />
-      <section className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-6 md:px-12 lg:px-24">
-        <div className="flex w-full flex-col gap-12 lg:flex-row lg:items-start">
-          <PlayMenuNav
-            items={menuItems}
-            displayClassName={pressStart.className}
-            monoClassName={vt323.className}
-          />
+    <PlayMenuShell>
+      <PlayMenuHeader initialSession={session} />
+      <section className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 md:px-8 lg:px-12">
+        <div className="flex w-full flex-col gap-6 md:gap-8">
+          <div className="flex flex-col items-center gap-3 md:gap-4">
+            <div className="bb-float-chili flex justify-center">
+              <Image
+                src="/images/chili_4x.png"
+                alt=""
+                width={360}
+                height={360}
+                priority
+                className="h-24 w-auto max-w-[min(100%,280px)] [image-rendering:pixelated] sm:h-28 md:h-32 lg:h-36"
+              />
+            </div>
+            <h1 className="font-display whitespace-nowrap text-center text-3xl uppercase tracking-tight text-bb-ink sm:text-4xl md:text-5xl lg:text-6xl">
+              Beat Battle
+            </h1>
+          </div>
+          <PlayMenuNav items={menuItems} />
         </div>
       </section>
-      <PlayMenuFooter monoClassName={vt323.className} />
+      <PlayMenuFooter />
     </PlayMenuShell>
   );
 }

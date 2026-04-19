@@ -8,10 +8,9 @@ import type { AuthSession } from "../../lib/auth";
 
 type UserMenuProps = {
   initialSession: AuthSession | null;
-  monoClassName: string;
 };
 
-export function UserMenu({ initialSession, monoClassName }: UserMenuProps) {
+export function UserMenu({ initialSession }: UserMenuProps) {
   const pathname = usePathname();
   const router = useRouter();
   const dropdownId = useId();
@@ -69,10 +68,9 @@ export function UserMenu({ initialSession, monoClassName }: UserMenuProps) {
     return (
       <Link
         href="/login"
-        className={`bb-login-chip inline-flex items-center gap-3 border-2 border-bb-accent bg-bb-accent px-4 py-3 text-lg uppercase text-bb-selection-ink transition-all hover:-translate-y-0.5 hover:bg-bb-accent-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bb-accent md:px-5 md:text-2xl ${monoClassName}`}
+        className="bb-menu-item bb-login-chip font-display inline-flex flex-col items-center justify-center border-2 border-bb-border/60 bg-transparent px-4 py-2.5 text-center text-base uppercase text-bb-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bb-accent md:text-lg"
       >
-        <span className="h-2 w-2 bg-bb-selection-ink shadow-[0_0_12px_rgba(20,8,8,0.55)]" />
-        <span>LOG IN</span>
+        LOG IN
       </Link>
     );
   }
@@ -84,18 +82,18 @@ export function UserMenu({ initialSession, monoClassName }: UserMenuProps) {
         aria-expanded={isOpen}
         aria-controls={dropdownId}
         onClick={() => setIsOpen((open) => !open)}
-        className={`bb-user-trigger group inline-flex min-w-[13rem] items-center justify-end gap-4 border-2 border-bb-border bg-bb-surface/90 px-4 py-3 text-right uppercase text-bb-ink transition-all hover:border-bb-accent hover:text-bb-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bb-accent md:min-w-[15rem] md:px-5 ${monoClassName}`}
+        className="bb-menu-item bb-user-trigger group relative inline-flex min-w-[11rem] items-center justify-between gap-3 border-2 border-bb-border/60 bg-transparent px-4 py-2.5 text-left uppercase text-bb-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bb-accent md:min-w-[13rem]"
       >
-        <span className="flex min-w-0 flex-col items-end">
-          <span className="truncate text-lg md:text-2xl">
+        <span className="flex min-w-0 flex-col items-start gap-y-1">
+          <span className="font-display truncate py-px leading-relaxed text-base md:text-lg">
             {session.user.name.toUpperCase()}
           </span>
-          <span className="text-base text-bb-muted-strong md:text-xl">
+          <span className="font-sans text-sm text-bb-muted-strong transition-colors group-hover:text-bb-selection-ink md:text-base">
             ACCOUNT
           </span>
         </span>
         <span
-          className={`bb-user-chevron flex h-8 w-8 items-center justify-center rounded-full border border-bb-border/80 bg-bb-bg/80 text-sm transition-all duration-200 ${isOpen ? "translate-y-0 rotate-180 border-bb-accent text-bb-accent" : "translate-y-0.5"}`}
+          className={`bb-user-chevron flex h-7 w-7 shrink-0 items-center justify-center border-2 border-bb-border/60 bg-bb-bg text-xs transition-[transform,border-color,color] duration-100 [transition-timing-function:steps(2,end)] group-hover:border-bb-selection-ink group-hover:text-bb-selection-ink ${isOpen ? "rotate-180 border-bb-selection-ink text-bb-selection-ink" : ""}`}
         >
           ▾
         </span>
@@ -103,20 +101,20 @@ export function UserMenu({ initialSession, monoClassName }: UserMenuProps) {
 
       <div
         id={dropdownId}
-        className={`bb-user-dropdown absolute top-full right-0 z-20 mt-2 w-[13rem] origin-top-right border-2 border-bb-border bg-bb-surface/95 p-2 shadow-[12px_12px_0_0_var(--bb-shadow)] backdrop-blur-sm transition-all duration-200 md:w-[15rem] ${isOpen ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"}`}
+        className={`bb-user-dropdown absolute top-full right-0 z-20 mt-1.5 w-[11.5rem] origin-top-right border-2 border-bb-border bg-bb-surface p-1.5 shadow-[6px_6px_0_0_var(--bb-shadow)] transition-[opacity,transform] duration-100 [transition-timing-function:steps(2,end)] md:w-[13rem] ${isOpen ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"}`}
       >
         <button
           type="button"
           onClick={handleSignOut}
           disabled={isPending}
-          className={`w-full border border-transparent px-3 py-3 text-left text-lg uppercase text-bb-ink transition-colors hover:border-bb-accent hover:bg-bb-accent hover:text-bb-selection-ink disabled:cursor-not-allowed disabled:opacity-60 md:text-2xl ${monoClassName}`}
+          className="bb-menu-item w-full border-2 border-bb-border/60 bg-transparent px-3 py-2 text-left font-sans text-base uppercase text-bb-ink disabled:cursor-not-allowed disabled:opacity-60 md:text-lg"
         >
           {isPending ? "LOGGING OUT..." : "LOG OUT"}
         </button>
       </div>
 
       {errorMessage ? (
-        <p className={`max-w-[15rem] text-right text-sm text-[#ff9d95] ${monoClassName}`}>
+        <p className="max-w-[15rem] text-right font-sans text-sm text-[#ff9d95]">
           {errorMessage}
         </p>
       ) : null}
