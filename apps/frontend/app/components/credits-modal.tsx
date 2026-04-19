@@ -15,11 +15,7 @@ type CreditsModalProps = {
   entries: readonly CreditEntry[];
 };
 
-export function CreditsModal({
-  isOpen,
-  onClose,
-  entries,
-}: CreditsModalProps) {
+export function CreditsModal({ isOpen, onClose, entries }: CreditsModalProps) {
   useEffect(() => {
     if (!isOpen) {
       return;
@@ -61,7 +57,7 @@ export function CreditsModal({
               <h2 className="font-display text-2xl uppercase text-bb-ink md:text-3xl">
                 Credits
               </h2>
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-bb-muted-strong md:text-xs">
+              <p className="font-mono text-[11px] pt-2 uppercase tracking-[0.18em] text-bb-muted-strong md:text-xs">
                 Core contributors behind Beat Battle.
               </p>
             </div>
