@@ -120,3 +120,50 @@ body {
     -20px 0 0 0 var(--bb-accent);
   border-color: var(--bb-selection-ink);
 }
+
+.bb-login-chip,
+.bb-user-trigger,
+.bb-user-dropdown {
+  position: relative;
+  box-shadow: 0 0 0 1px rgba(255, 77, 61, 0.05);
+}
+
+.bb-login-chip,
+.bb-user-trigger {
+  overflow: hidden;
+}
+
+.bb-login-chip::before,
+.bb-user-trigger::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.08),
+    transparent 28%,
+    transparent 72%,
+    rgba(255, 77, 61, 0.08)
+  );
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+
+.bb-login-chip:hover::before,
+.bb-user-trigger:hover::before {
+  opacity: 1;
+}
+
+.bb-user-dropdown::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: 22px;
+  height: 16px;
+  width: 16px;
+  border-top: 2px solid var(--bb-border);
+  border-left: 2px solid var(--bb-border);
+  background: var(--bb-surface);
+  transform: rotate(45deg);
+}

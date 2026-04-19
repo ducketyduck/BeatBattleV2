@@ -1,0 +1,1149 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+app/
+  api/
+    auth/
+      [...all]/
+        route.ts
+  components/
+    discord-sign-in-button.tsx
+    login-hero.tsx
+    play-menu-footer.tsx
+    play-menu-header.tsx
+    play-menu-nav.tsx
+    play-menu-shell.tsx
+    user-menu.tsx
+  login/
+    page.tsx
+  globals.css
+  layout.tsx
+  page.tsx
+lib/
+  api-client.ts
+  auth-client.ts
+  auth-env.ts
+  auth.ts
+public/
+  file.svg
+  globe.svg
+  next.svg
+  vercel.svg
+  window.svg
+.env.example
+.gitignore
+eslint.config.mjs
+next.config.ts
+package.json
+postcss.config.mjs
+README.md
+tsconfig.json
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="app/api/auth/[...all]/route.ts">
+import { toNextJsHandler } from "better-auth/next-js";
+import { auth } from "../../../../lib/auth";
+
+export const { GET, POST } = toNextJsHandler(auth);
+</file>
+
+<file path="app/components/discord-sign-in-button.tsx">
+"use client";
+
+import { useState } from "react";
+import { authClient } from "../../lib/auth-client";
+
+type DiscordSignInButtonProps = {
+  callbackURL?: string;
+  className?: string;
+  monoClassName: string;
+};
+
+export function DiscordSignInButton({
+  callbackURL = "/",
+  className,
+  monoClassName,
+}: DiscordSignInButtonProps) {
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const sessionState = authClient.useSession();
+
+  async function handleDiscordSignIn() {
+    setErrorMessage(null);
+
+    const result = await authClient.signIn.social({
+      provider: "discord",
+      callbackURL,
+    });
+
+    if (result.error) {
+      setErrorMessage(result.error.message ?? "Discord sign-in failed.");
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <button
+        type="button"
+        onClick={handleDiscordSignIn}
+        disabled={sessionState.isPending}
+        className={className}
+      >
+        {sessionState.isPending ? "CONTACTING DISCORD..." : "SIGN IN WITH DISCORD"}
+      </button>
+      {errorMessage ? (
+        <p className={`text-lg text-[#ff9d95] ${monoClassName}`}>{errorMessage}</p>
+      ) : null}
+    </div>
+  );
+}
+</file>
+
+<file path="app/components/login-hero.tsx">
+import Link from "next/link";
+import { DiscordSignInButton } from "./discord-sign-in-button";
+
+type LoginHeroProps = {
+  displayClassName: string;
+  monoClassName: string;
+};
+
+export function LoginHero({
+  displayClassName,
+  monoClassName,
+}: LoginHeroProps) {
+  return (
+    <section className="relative z-10 mx-auto flex w-full max-w-xl flex-1 items-center justify-center px-6 py-10">
+      <div className="relative w-full">
+        <div className="absolute -inset-4 bg-[radial-gradient(circle_at_top,rgba(255,77,61,0.24),transparent_60%)] blur-2xl" />
+        <div className="relative overflow-hidden border-4 border-bb-accent bg-bb-surface/95 p-8 text-center shadow-[16px_16px_0_0_var(--bb-shadow)]">
+          <div className="pointer-events-none absolute top-0 right-0 h-24 w-24 bg-[linear-gradient(135deg,rgba(255,77,61,0.55),transparent)]" />
+          <div className="relative flex flex-col items-center space-y-10">
+            <h1
+              className={`text-3xl text-bb-ink md:text-5xl ${displayClassName}`}
+            >
+              SIGN IN
+            </h1>
+
+            <DiscordSignInButton
+              monoClassName={monoClassName}
+              className={`w-full border-2 border-bb-accent bg-bb-accent px-4 py-4 text-center text-xl uppercase text-bb-selection-ink transition-all hover:-translate-y-0.5 hover:bg-bb-accent-soft disabled:cursor-not-allowed disabled:opacity-60 md:text-3xl ${monoClassName}`}
+            />
+
+            <div
+              className={`w-full border-t-2 border-bb-border pt-6 text-base uppercase md:text-xl ${monoClassName}`}
+            >
+              <Link
+                href="/"
+                className="text-bb-ink transition-colors hover:text-bb-accent"
+              >
+                [ BACK TO LOBBY ]
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="app/components/play-menu-footer.tsx">
+type PlayMenuFooterProps = {
+  monoClassName: string;
+};
+
+const footerLinks = ["PATCH NOTES", "CREDITS"] as const;
+
+export function PlayMenuFooter({ monoClassName }: PlayMenuFooterProps) {
+  return (
+    <footer
+      className={`relative z-10 mt-12 flex items-end justify-between border-t-4 border-bb-border p-6 text-2xl uppercase md:p-12 ${monoClassName}`}
+    >
+      <div className="flex gap-8">
+        {footerLinks.map((label) => (
+          <button
+            key={label}
+            className="decoration-4 underline-offset-4 transition-colors hover:text-bb-accent hover:underline"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center gap-4 text-bb-muted-strong">
+        <span>V 2.0.0_BUILD_89</span>
+        <div className="h-4 w-4 animate-pulse bg-bb-accent" />
+      </div>
+    </footer>
+  );
+}
+</file>
+
+<file path="app/components/play-menu-header.tsx">
+import type { AuthSession } from "../../lib/auth";
+import { UserMenu } from "./user-menu";
+
+type PlayMenuHeaderProps = {
+  initialSession: AuthSession | null;
+  monoClassName: string;
+};
+
+export function PlayMenuHeader({
+  initialSession,
+  monoClassName,
+}: PlayMenuHeaderProps) {
+  return (
+    <header
+      className={`relative z-10 flex items-start justify-between p-6 text-2xl text-bb-accent md:p-12 md:text-4xl ${monoClassName}`}
+    >
+      <div className="flex flex-col uppercase" />
+      <UserMenu initialSession={initialSession} monoClassName={monoClassName} />
+    </header>
+  );
+}
+</file>
+
+<file path="app/components/play-menu-nav.tsx">
+type MenuItem = {
+  label: string;
+  sublabel: string;
+};
+
+type PlayMenuNavProps = {
+  items: readonly MenuItem[];
+  displayClassName: string;
+  monoClassName: string;
+};
+
+export function PlayMenuNav({
+  items,
+  displayClassName,
+  monoClassName,
+}: PlayMenuNavProps) {
+  return (
+    <nav className="flex flex-1 flex-col gap-2">
+      {items.map((item) => (
+        <button
+          key={item.label}
+          className="bb-menu-item group relative flex w-full cursor-pointer flex-col items-start overflow-hidden border-l-4 border-transparent px-4 py-6 text-left uppercase"
+        >
+          <div className="flex items-center gap-6">
+            <span
+              className={`hidden text-4xl group-hover:inline-block group-hover:animate-pulse ${displayClassName}`}
+            >
+              {">"}
+            </span>
+            <span
+              className={`text-3xl tracking-tight md:text-5xl lg:text-6xl ${displayClassName}`}
+            >
+              {item.label}
+            </span>
+          </div>
+          <span
+            className={`mt-2 text-xl text-bb-muted-strong transition-colors group-hover:text-bb-selection-ink md:text-3xl ${monoClassName}`}
+          >
+            {item.sublabel}
+          </span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+</file>
+
+<file path="app/components/play-menu-shell.tsx">
+import type { ReactNode } from "react";
+
+type PlayMenuShellProps = {
+  displayClassName: string;
+  children: ReactNode;
+};
+
+export function PlayMenuShell({
+  displayClassName,
+  children,
+}: PlayMenuShellProps) {
+  return (
+    <main className="bb-scanlines relative flex min-h-screen flex-col justify-between overflow-hidden border-[12px] border-bb-accent bg-bb-bg text-bb-ink selection:bg-bb-accent selection:text-bb-selection-ink md:border-[24px]">
+      <div className="bb-red-grid pointer-events-none absolute inset-0 z-0" />
+      <div className="pointer-events-none absolute top-[20%] left-0 z-0 flex w-[200%] mix-blend-screen opacity-10 text-bb-accent">
+        <div
+          className={`bb-marquee whitespace-nowrap text-[12rem] leading-none ${displayClassName}`}
+        >
+          BEAT BATTLE // NO FEAR // FULL COMBO // BEAT BATTLE // NO FEAR // FULL
+          COMBO //
+        </div>
+      </div>
+      {children}
+    </main>
+  );
+}
+</file>
+
+<file path="app/components/user-menu.tsx">
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { authClient } from "../../lib/auth-client";
+import type { AuthSession } from "../../lib/auth";
+
+type UserMenuProps = {
+  initialSession: AuthSession | null;
+  monoClassName: string;
+};
+
+export function UserMenu({ initialSession, monoClassName }: UserMenuProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const dropdownId = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const sessionState = authClient.useSession();
+  const session = sessionState.data ?? initialSession;
+
+  useEffect(() => {
+    setIsOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    function handlePointerDown(event: PointerEvent) {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    }
+
+    window.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  async function handleSignOut() {
+    setErrorMessage(null);
+
+    const result = await authClient.signOut();
+
+    if (result.error) {
+      setErrorMessage(result.error.message ?? "Sign-out failed.");
+      return;
+    }
+
+    setIsOpen(false);
+    startTransition(() => {
+      router.push("/");
+      router.refresh();
+    });
+  }
+
+  if (!session) {
+    return (
+      <Link
+        href="/login"
+        className={`bb-login-chip inline-flex items-center gap-3 border-2 border-bb-accent bg-bb-accent px-4 py-3 text-lg uppercase text-bb-selection-ink transition-all hover:-translate-y-0.5 hover:bg-bb-accent-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bb-accent md:px-5 md:text-2xl ${monoClassName}`}
+      >
+        <span className="h-2 w-2 bg-bb-selection-ink shadow-[0_0_12px_rgba(20,8,8,0.55)]" />
+        <span>LOG IN</span>
+      </Link>
+    );
+  }
+
+  return (
+    <div ref={containerRef} className="relative flex flex-col items-end gap-2">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={dropdownId}
+        onClick={() => setIsOpen((open) => !open)}
+        className={`bb-user-trigger group inline-flex min-w-[13rem] items-center justify-end gap-4 border-2 border-bb-border bg-bb-surface/90 px-4 py-3 text-right uppercase text-bb-ink transition-all hover:border-bb-accent hover:text-bb-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bb-accent md:min-w-[15rem] md:px-5 ${monoClassName}`}
+      >
+        <span className="flex min-w-0 flex-col items-end">
+          <span className="truncate text-lg md:text-2xl">
+            {session.user.name.toUpperCase()}
+          </span>
+          <span className="text-base text-bb-muted-strong md:text-xl">
+            ACCOUNT
+          </span>
+        </span>
+        <span
+          className={`bb-user-chevron flex h-8 w-8 items-center justify-center rounded-full border border-bb-border/80 bg-bb-bg/80 text-sm transition-all duration-200 ${isOpen ? "translate-y-0 rotate-180 border-bb-accent text-bb-accent" : "translate-y-0.5"}`}
+        >
+          ▾
+        </span>
+      </button>
+
+      <div
+        id={dropdownId}
+        className={`bb-user-dropdown absolute top-full right-0 z-20 mt-2 w-[13rem] origin-top-right border-2 border-bb-border bg-bb-surface/95 p-2 shadow-[12px_12px_0_0_var(--bb-shadow)] backdrop-blur-sm transition-all duration-200 md:w-[15rem] ${isOpen ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"}`}
+      >
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={isPending}
+          className={`w-full border border-transparent px-3 py-3 text-left text-lg uppercase text-bb-ink transition-colors hover:border-bb-accent hover:bg-bb-accent hover:text-bb-selection-ink disabled:cursor-not-allowed disabled:opacity-60 md:text-2xl ${monoClassName}`}
+        >
+          {isPending ? "LOGGING OUT..." : "LOG OUT"}
+        </button>
+      </div>
+
+      {errorMessage ? (
+        <p className={`max-w-[15rem] text-right text-sm text-[#ff9d95] ${monoClassName}`}>
+          {errorMessage}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+</file>
+
+<file path="app/login/page.tsx">
+import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { Press_Start_2P, VT323 } from "next/font/google";
+import { auth } from "../../lib/auth";
+import { LoginHero } from "../components/login-hero";
+import { PlayMenuFooter } from "../components/play-menu-footer";
+import { PlayMenuShell } from "../components/play-menu-shell";
+
+const pressStart = Press_Start_2P({ weight: "400", subsets: ["latin"] });
+const vt323 = VT323({ weight: "400", subsets: ["latin"] });
+
+export default async function LoginPage() {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (session) {
+    redirect("/");
+  }
+
+  return (
+    <PlayMenuShell displayClassName={pressStart.className}>
+      <LoginHero
+        displayClassName={pressStart.className}
+        monoClassName={vt323.className}
+      />
+      <PlayMenuFooter monoClassName={vt323.className} />
+    </PlayMenuShell>
+  );
+}
+</file>
+
+<file path="app/globals.css">
+@import "tailwindcss";
+
+:root {
+  --background: #120909;
+  --foreground: #f6eee7;
+  --bb-bg: #120909;
+  --bb-surface: #1c0d0d;
+  --bb-ink: #f6eee7;
+  --bb-muted: #c7ad9e;
+  --bb-muted-strong: #8c7368;
+  --bb-border: #231313;
+  --bb-accent: #ff4d3d;
+  --bb-accent-soft: #ff7e6f;
+  --bb-accent-deep: #a91d20;
+  --bb-shadow: rgba(0, 0, 0, 0.42);
+  --bb-selection-ink: #140808;
+  --bb-grid: rgba(255, 77, 61, 0.1);
+  --bb-scanline-dark: rgba(0, 0, 0, 0.25);
+  --bb-scanline-red: rgba(255, 0, 0, 0.06);
+  --bb-scanline-green: rgba(0, 255, 0, 0.02);
+  --bb-scanline-blue: rgba(0, 0, 255, 0.06);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-bb-bg: var(--bb-bg);
+  --color-bb-surface: var(--bb-surface);
+  --color-bb-ink: var(--bb-ink);
+  --color-bb-muted: var(--bb-muted);
+  --color-bb-muted-strong: var(--bb-muted-strong);
+  --color-bb-border: var(--bb-border);
+  --color-bb-accent: var(--bb-accent);
+  --color-bb-accent-soft: var(--bb-accent-soft);
+  --color-bb-accent-deep: var(--bb-accent-deep);
+  --color-bb-selection-ink: var(--bb-selection-ink);
+  --font-sans: "Trebuchet MS", "Verdana", sans-serif;
+  --font-display: "Impact", "Haettenschweiler", "Arial Narrow Bold", sans-serif;
+  --font-mono: "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--background);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  image-rendering: pixelated;
+  text-rendering: geometricPrecision;
+}
+
+::selection {
+  background: var(--bb-accent);
+  color: var(--bb-selection-ink);
+}
+
+@keyframes bb-marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.bb-marquee {
+  animation: bb-marquee 20s linear infinite;
+}
+
+.bb-red-grid {
+  background-image:
+    linear-gradient(to right, var(--bb-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bb-grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.bb-scanlines {
+  position: relative;
+}
+
+.bb-scanlines::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(transparent 50%, var(--bb-scanline-dark) 50%),
+    linear-gradient(
+      90deg,
+      var(--bb-scanline-red),
+      var(--bb-scanline-green),
+      var(--bb-scanline-blue)
+    );
+  background-size: 100% 4px, 3px 100%;
+}
+
+.bb-menu-item {
+  transition:
+    transform 120ms steps(2, end),
+    background-color 120ms steps(2, end),
+    color 120ms steps(2, end),
+    box-shadow 120ms steps(2, end),
+    border-color 120ms steps(2, end);
+}
+
+.bb-menu-item:hover {
+  background-color: var(--bb-accent);
+  color: var(--bb-selection-ink);
+  transform: translateX(16px);
+  box-shadow:
+    -16px 0 0 0 var(--bb-bg),
+    -20px 0 0 0 var(--bb-accent);
+  border-color: var(--bb-selection-ink);
+}
+
+.bb-login-chip,
+.bb-user-trigger,
+.bb-user-dropdown {
+  position: relative;
+  box-shadow: 0 0 0 1px rgba(255, 77, 61, 0.05);
+}
+
+.bb-login-chip,
+.bb-user-trigger {
+  overflow: hidden;
+}
+
+.bb-login-chip::before,
+.bb-user-trigger::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.08),
+    transparent 28%,
+    transparent 72%,
+    rgba(255, 77, 61, 0.08)
+  );
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+
+.bb-login-chip:hover::before,
+.bb-user-trigger:hover::before {
+  opacity: 1;
+}
+
+.bb-user-dropdown::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: 22px;
+  height: 16px;
+  width: 16px;
+  border-top: 2px solid var(--bb-border);
+  border-left: 2px solid var(--bb-border);
+  background: var(--bb-surface);
+  transform: rotate(45deg);
+}
+</file>
+
+<file path="app/layout.tsx">
+import type { Metadata } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "BeatBattle Play Menu",
+  description: "Pixel-modern play menu for BeatBattle with a hard-edged arcade lobby aesthetic.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className="h-full antialiased">
+      <body className="min-h-full flex flex-col">{children}</body>
+    </html>
+  );
+}
+</file>
+
+<file path="app/page.tsx">
+import { Press_Start_2P, VT323 } from "next/font/google";
+import { headers } from "next/headers";
+import { PlayMenuFooter } from "./components/play-menu-footer";
+import { PlayMenuHeader } from "./components/play-menu-header";
+import { PlayMenuNav } from "./components/play-menu-nav";
+import { PlayMenuShell } from "./components/play-menu-shell";
+import { auth } from "../lib/auth";
+
+const pressStart = Press_Start_2P({ weight: "400", subsets: ["latin"] });
+const vt323 = VT323({ weight: "400", subsets: ["latin"] });
+
+const menuItems = [
+  { label: "QUICK BATTLE", sublabel: "MATCHMAKE INSTANTLY" },
+  { label: "TOURNAMENT", sublabel: "RANKED BRACKETS" },
+  { label: "BEAT GARAGE", sublabel: "YOUR BEATS" },
+  { label: "SETTINGS", sublabel: "AUDIO & DISPLAY" },
+] as const;
+
+export default async function PlayMenu() {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  return (
+    <PlayMenuShell displayClassName={pressStart.className}>
+      <PlayMenuHeader initialSession={session} monoClassName={vt323.className} />
+      <section className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-6 md:px-12 lg:px-24">
+        <div className="flex w-full flex-col gap-12 lg:flex-row lg:items-start">
+          <PlayMenuNav
+            items={menuItems}
+            displayClassName={pressStart.className}
+            monoClassName={vt323.className}
+          />
+        </div>
+      </section>
+      <PlayMenuFooter monoClassName={vt323.className} />
+    </PlayMenuShell>
+  );
+}
+</file>
+
+<file path="lib/api-client.ts">
+import { treaty } from "@elysiajs/eden";
+import type { App } from "@repo/api";
+
+const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+
+export const api = treaty<App>(apiUrl);
+</file>
+
+<file path="lib/auth-client.ts">
+"use client";
+
+import { createAuthClient } from "better-auth/react";
+
+export const authClient = createAuthClient();
+</file>
+
+<file path="lib/auth-env.ts">
+function requireEnv(name: string) {
+  const value = process.env[name];
+
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+
+  return value;
+}
+
+function normalizeOrigin(value: string) {
+  const url = new URL(value);
+
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error(`Unsupported protocol for origin: ${value}`);
+  }
+
+  return url.origin;
+}
+
+function parseList(value: string | undefined) {
+  return value
+    ? value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
+}
+
+const secret = requireEnv("BETTER_AUTH_SECRET");
+
+if (secret.length < 32) {
+  throw new Error("BETTER_AUTH_SECRET must be at least 32 characters long.");
+}
+
+const baseURL = requireEnv("BETTER_AUTH_URL");
+const normalizedBaseURL = new URL(baseURL);
+const isProduction = process.env.NODE_ENV === "production";
+const databaseURL = requireEnv("DATABASE_URL");
+const normalizedDatabaseURL = new URL(databaseURL);
+
+if (isProduction && normalizedBaseURL.protocol !== "https:") {
+  throw new Error("BETTER_AUTH_URL must use https in production.");
+}
+
+if (
+  normalizedDatabaseURL.protocol !== "postgres:" &&
+  normalizedDatabaseURL.protocol !== "postgresql:"
+) {
+  throw new Error("DATABASE_URL must be a PostgreSQL connection string.");
+}
+
+const trustedOrigins = Array.from(
+  new Set([
+    normalizeOrigin(baseURL),
+    ...parseList(process.env.BETTER_AUTH_TRUSTED_ORIGINS).map(normalizeOrigin),
+  ]),
+);
+
+const ipAddressHeaders = parseList(process.env.BETTER_AUTH_IP_HEADERS);
+
+export const authEnv = {
+  appName: "BeatBattle",
+  baseURL: normalizedBaseURL.origin,
+  databaseURL,
+  discordClientId: requireEnv("DISCORD_CLIENT_ID"),
+  discordClientSecret: requireEnv("DISCORD_CLIENT_SECRET"),
+  ipAddressHeaders:
+    ipAddressHeaders.length > 0 ? ipAddressHeaders : ["x-forwarded-for"],
+  isProduction,
+  secret,
+  trustedOrigins,
+} as const;
+</file>
+
+<file path="lib/auth.ts">
+import { betterAuth } from "better-auth";
+import { nextCookies } from "better-auth/next-js";
+import { Pool } from "pg";
+import { authEnv } from "./auth-env";
+
+const globalForAuth = globalThis as typeof globalThis & {
+  __beatBattleAuthPool?: Pool;
+};
+
+const database =
+  globalForAuth.__beatBattleAuthPool ??
+  new Pool({
+    connectionString: authEnv.databaseURL,
+    max: 10,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 10_000,
+  });
+
+if (!globalForAuth.__beatBattleAuthPool) {
+  globalForAuth.__beatBattleAuthPool = database;
+}
+
+export const auth = betterAuth({
+  appName: authEnv.appName,
+  secret: authEnv.secret,
+  baseURL: authEnv.baseURL,
+  database,
+  trustedOrigins: authEnv.trustedOrigins,
+  telemetry: {
+    enabled: false,
+  },
+  socialProviders: {
+    discord: {
+      clientId: authEnv.discordClientId,
+      clientSecret: authEnv.discordClientSecret,
+    },
+  },
+  account: {
+    encryptOAuthTokens: true,
+    updateAccountOnSignIn: true,
+    accountLinking: {
+      enabled: false,
+    },
+  },
+  session: {
+    expiresIn: 60 * 60 * 24 * 3,
+    updateAge: 60 * 60 * 12,
+    freshAge: 60 * 10,
+    deferSessionRefresh: true,
+  },
+  verification: {
+    storeIdentifier: "hashed",
+  },
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    window: 60,
+    max: 30,
+    customRules: {
+      "/sign-in/social": {
+        window: 60,
+        max: 5,
+      },
+      "/callback/*": {
+        window: 60,
+        max: 10,
+      },
+    },
+  },
+  disabledPaths: [
+    "/sign-in/email",
+    "/sign-up/email",
+    "/forget-password",
+    "/reset-password",
+  ],
+  advanced: {
+    cookiePrefix: "beatbattle",
+    useSecureCookies: authEnv.isProduction,
+    disableCSRFCheck: false,
+    disableOriginCheck: false,
+    ipAddress: {
+      ipAddressHeaders: authEnv.ipAddressHeaders,
+      ipv6Subnet: 64,
+    },
+    defaultCookieAttributes: {
+      httpOnly: true,
+      path: "/",
+      sameSite: "lax",
+      secure: authEnv.isProduction,
+    },
+  },
+  plugins: [nextCookies()],
+});
+
+export type AuthSession = typeof auth.$Infer.Session;
+</file>
+
+<file path="public/file.svg">
+<svg fill="none" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M14.5 13.5V5.41a1 1 0 0 0-.3-.7L9.8.29A1 1 0 0 0 9.08 0H1.5v13.5A2.5 2.5 0 0 0 4 16h8a2.5 2.5 0 0 0 2.5-2.5m-1.5 0v-7H8v-5H3v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1M9.5 5V2.12L12.38 5zM5.13 5h-.62v1.25h2.12V5zm-.62 3h7.12v1.25H4.5zm.62 3h-.62v1.25h7.12V11z" clip-rule="evenodd" fill="#666" fill-rule="evenodd"/></svg>
+</file>
+
+<file path="public/globe.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><g clip-path="url(#a)"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.27 14.1a6.5 6.5 0 0 0 3.67-3.45q-1.24.21-2.7.34-.31 1.83-.97 3.1M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.48-1.52a7 7 0 0 1-.96 0H7.5a4 4 0 0 1-.84-1.32q-.38-.89-.63-2.08a40 40 0 0 0 3.92 0q-.25 1.2-.63 2.08a4 4 0 0 1-.84 1.31zm2.94-4.76q1.66-.15 2.95-.43a7 7 0 0 0 0-2.58q-1.3-.27-2.95-.43a18 18 0 0 1 0 3.44m-1.27-3.54a17 17 0 0 1 0 3.64 39 39 0 0 1-4.3 0 17 17 0 0 1 0-3.64 39 39 0 0 1 4.3 0m1.1-1.17q1.45.13 2.69.34a6.5 6.5 0 0 0-3.67-3.44q.65 1.26.98 3.1M8.48 1.5l.01.02q.41.37.84 1.31.38.89.63 2.08a40 40 0 0 0-3.92 0q.25-1.2.63-2.08a4 4 0 0 1 .85-1.32 7 7 0 0 1 .96 0m-2.75.4a6.5 6.5 0 0 0-3.67 3.44 29 29 0 0 1 2.7-.34q.31-1.83.97-3.1M4.58 6.28q-1.66.16-2.95.43a7 7 0 0 0 0 2.58q1.3.27 2.95.43a18 18 0 0 1 0-3.44m.17 4.71q-1.45-.12-2.69-.34a6.5 6.5 0 0 0 3.67 3.44q-.65-1.27-.98-3.1" fill="#666"/></g><defs><clipPath id="a"><path fill="#fff" d="M0 0h16v16H0z"/></clipPath></defs></svg>
+</file>
+
+<file path="public/next.svg">
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 394 80"><path fill="#000" d="M262 0h68.5v12.7h-27.2v66.6h-13.6V12.7H262V0ZM149 0v12.7H94v20.4h44.3v12.6H94v21h55v12.6H80.5V0h68.7zm34.3 0h-17.8l63.8 79.4h17.9l-32-39.7 32-39.6h-17.9l-23 28.6-23-28.6zm18.3 56.7-9-11-27.1 33.7h17.8l18.3-22.7z"/><path fill="#000" d="M81 79.3 17 0H0v79.3h13.6V17l50.2 62.3H81Zm252.6-.4c-1 0-1.8-.4-2.5-1s-1.1-1.6-1.1-2.6.3-1.8 1-2.5 1.6-1 2.6-1 1.8.3 2.5 1a3.4 3.4 0 0 1 .6 4.3 3.7 3.7 0 0 1-3 1.8zm23.2-33.5h6v23.3c0 2.1-.4 4-1.3 5.5a9.1 9.1 0 0 1-3.8 3.5c-1.6.8-3.5 1.3-5.7 1.3-2 0-3.7-.4-5.3-1s-2.8-1.8-3.7-3.2c-.9-1.3-1.4-3-1.4-5h6c.1.8.3 1.6.7 2.2s1 1.2 1.6 1.5c.7.4 1.5.5 2.4.5 1 0 1.8-.2 2.4-.6a4 4 0 0 0 1.6-1.8c.3-.8.5-1.8.5-3V45.5zm30.9 9.1a4.4 4.4 0 0 0-2-3.3 7.5 7.5 0 0 0-4.3-1.1c-1.3 0-2.4.2-3.3.5-.9.4-1.6 1-2 1.6a3.5 3.5 0 0 0-.3 4c.3.5.7.9 1.3 1.2l1.8 1 2 .5 3.2.8c1.3.3 2.5.7 3.7 1.2a13 13 0 0 1 3.2 1.8 8.1 8.1 0 0 1 3 6.5c0 2-.5 3.7-1.5 5.1a10 10 0 0 1-4.4 3.5c-1.8.8-4.1 1.2-6.8 1.2-2.6 0-4.9-.4-6.8-1.2-2-.8-3.4-2-4.5-3.5a10 10 0 0 1-1.7-5.6h6a5 5 0 0 0 3.5 4.6c1 .4 2.2.6 3.4.6 1.3 0 2.5-.2 3.5-.6 1-.4 1.8-1 2.4-1.7a4 4 0 0 0 .8-2.4c0-.9-.2-1.6-.7-2.2a11 11 0 0 0-2.1-1.4l-3.2-1-3.8-1c-2.8-.7-5-1.7-6.6-3.2a7.2 7.2 0 0 1-2.4-5.7 8 8 0 0 1 1.7-5 10 10 0 0 1 4.3-3.5c2-.8 4-1.2 6.4-1.2 2.3 0 4.4.4 6.2 1.2 1.8.8 3.2 2 4.3 3.4 1 1.4 1.5 3 1.5 5h-5.8z"/></svg>
+</file>
+
+<file path="public/vercel.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1155 1000"><path d="m577.3 0 577.4 1000H0z" fill="#fff"/></svg>
+</file>
+
+<file path="public/window.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.5 2.5h13v10a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1zM0 1h16v11.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 0 12.5zm3.75 4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5M7 4.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0m1.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5" fill="#666"/></svg>
+</file>
+
+<file path=".env.example">
+BETTER_AUTH_URL=http://localhost:3000
+BETTER_AUTH_SECRET=replace-with-a-high-entropy-secret-at-least-32-characters-long
+BETTER_AUTH_TRUSTED_ORIGINS=http://localhost:3000
+BETTER_AUTH_IP_HEADERS=x-forwarded-for
+DATABASE_URL=postgresql://user:password@host/database?sslmode=require
+DISCORD_CLIENT_ID=
+DISCORD_CLIENT_SECRET=
+</file>
+
+<file path=".gitignore">
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+</file>
+
+<file path="eslint.config.mjs">
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  // Override default ignores of eslint-config-next.
+  globalIgnores([
+    // Default ignores of eslint-config-next:
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+  ]),
+]);
+
+export default eslintConfig;
+</file>
+
+<file path="next.config.ts">
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  transpilePackages: ["@repo/api"],
+};
+
+export default nextConfig;
+</file>
+
+<file path="package.json">
+{
+  "name": "frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "check-types": "tsc --noEmit",
+    "auth:migrate": "bunx @better-auth/cli@latest migrate --config ./lib/auth.ts --yes"
+  },
+  "dependencies": {
+    "@elysiajs/eden": "^1.4.9",
+    "@repo/api": "workspace:*",
+    "better-auth": "^1.3.11",
+    "next": "16.2.4",
+    "pg": "^8.16.3",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/pg": "^8.15.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "elysia": "^1.4.28",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.4",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  },
+  "ignoreScripts": [
+    "sharp",
+    "unrs-resolver"
+  ],
+  "trustedDependencies": [
+    "sharp",
+    "unrs-resolver"
+  ]
+}
+</file>
+
+<file path="postcss.config.mjs">
+const config = {
+  plugins: {
+    "@tailwindcss/postcss": {},
+  },
+};
+
+export default config;
+</file>
+
+<file path="README.md">
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+
+## Getting Started
+
+First, run the development server:
+
+```bash
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+
+## Learn More
+
+To learn more about Next.js, take a look at the following resources:
+
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+</file>
+
+<file path="tsconfig.json">
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "**/*.mts"
+  ],
+  "exclude": ["node_modules"]
+}
+</file>
+
+</files>

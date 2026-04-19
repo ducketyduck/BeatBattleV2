@@ -36,7 +36,7 @@ export function PlayMenuNav({
           <span
             className={`mt-2 text-xl text-bb-muted-strong transition-colors group-hover:text-bb-selection-ink md:text-3xl ${monoClassName}`}
           >
-            [ {item.sublabel} ]
+            {item.sublabel}
           </span>
         </button>
       ))}
