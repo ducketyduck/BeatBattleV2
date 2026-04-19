@@ -7,10 +7,16 @@ import { PlayMenuShell } from "./components/play-menu-shell";
 import { auth } from "../lib/auth";
 
 const menuItems = [
-  { label: "QUICK BATTLE", sublabel: "MATCHMAKE INSTANTLY" },
+  {
+    label: "QUICK BATTLE",
+    sublabel: "MATCHMAKE INSTANTLY",
+    featured: true,
+  },
   { label: "TOURNAMENT", sublabel: "RANKED BRACKETS" },
-  { label: "BEAT GARAGE", sublabel: "YOUR BEATS" },
-  { label: "SETTINGS", sublabel: "AUDIO & DISPLAY" },
+  {
+    label: "LEADERBOARD",
+    sublabel: "CLIMB THE RANKINGS",
+  },
 ] as const;
 
 export default async function PlayMenu() {
@@ -21,8 +27,8 @@ export default async function PlayMenu() {
   return (
     <PlayMenuShell>
       <PlayMenuHeader initialSession={session} />
-      <section className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 md:px-8 lg:px-12">
-        <div className="flex w-full flex-col gap-6 md:gap-8">
+      <section className="relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col justify-center px-4 pt-24 pb-28 md:px-8 md:pt-28 md:pb-32 lg:px-12">
+        <div className="flex w-full flex-col gap-10 md:gap-12">
           <div className="flex flex-col items-center gap-3 md:gap-4">
             <div className="bb-float-chili flex justify-center">
               <Image

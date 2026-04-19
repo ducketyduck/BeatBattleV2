@@ -3,7 +3,7 @@ import { DiscordSignInButton } from "./discord-sign-in-button";
 
 export function LoginHero() {
   return (
-    <section className="relative z-10 mx-auto flex w-full max-w-md flex-1 items-center justify-center px-4 py-6 md:py-8">
+    <section className="relative z-10 mx-auto flex h-full w-full max-w-md items-center justify-center px-4 pt-24 pb-28 md:pt-28 md:pb-32">
       <div className="relative w-full">
         <div className="absolute -inset-3 bg-[radial-gradient(circle_at_top,rgba(255,77,61,0.2),transparent_60%)] blur-xl" />
 
