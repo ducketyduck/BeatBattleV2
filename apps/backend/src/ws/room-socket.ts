@@ -22,54 +22,60 @@ export function registerRoomSocket(app: App, roomService: RoomService) {
     body: roomSocketMessageSchema,
     response: roomSocketEventSchema,
     async open(ws) {
-      const socketData = ws.data as RoomSocketData;
-      const currentUser =
-        socketData.currentUser ??
-        (await resolveSessionWithBetterAuth(socketData.request));
+      try {
+        const socketData = ws.data as RoomSocketData;
+        const currentUser =
+          socketData.currentUser ??
+          (await resolveSessionWithBetterAuth(socketData.request));
 
-      if (!currentUser) {
+        if (!currentUser) {
+          ws.send({
+            type: "error",
+            code: "UNAUTHORIZED",
+            message: "You must be signed in to join rooms.",
+          });
+          ws.close(4401, "Unauthorized");
+          return;
+        }
+
+        socketData.currentUser = currentUser;
+        ws.subscribe(ROOM_DIRECTORY_TOPIC);
+
         ws.send({
-          type: "error",
-          code: "UNAUTHORIZED",
-          message: "You must be signed in to join rooms.",
+          type: "connection.ready",
+          user: {
+            userId: currentUser.id,
+            displayName: currentUser.name ?? currentUser.email,
+            avatarUrl: currentUser.image ?? null,
+          },
         });
-        ws.close(4401, "Unauthorized");
-        return;
+
+        await sendRoomDirectory(ws, roomService);
+      } catch (error) {
+        console.error("room socket open failed", error);
+        ws.send(toRoomErrorEvent(error));
+        ws.close(1011, "Room socket bootstrap failed");
       }
-
-      socketData.currentUser = currentUser;
-      ws.subscribe(ROOM_DIRECTORY_TOPIC);
-
-      ws.send({
-        type: "connection.ready",
-        user: {
-          userId: currentUser.id,
-          displayName: currentUser.name ?? currentUser.email,
-          avatarUrl: currentUser.image ?? null,
-        },
-      });
-
-      await sendRoomDirectory(ws, roomService);
     },
     async message(ws, message) {
-      const socketData = ws.data as RoomSocketData;
-      const currentUser =
-        socketData.currentUser ??
-        (await resolveSessionWithBetterAuth(socketData.request));
-
-      if (!currentUser) {
-        ws.send({
-          type: "error",
-          code: "UNAUTHORIZED",
-          message: "You must be signed in to join rooms.",
-        });
-        ws.close(4401, "Unauthorized");
-        return;
-      }
-
-      socketData.currentUser = currentUser;
-
       try {
+        const socketData = ws.data as RoomSocketData;
+        const currentUser =
+          socketData.currentUser ??
+          (await resolveSessionWithBetterAuth(socketData.request));
+
+        if (!currentUser) {
+          ws.send({
+            type: "error",
+            code: "UNAUTHORIZED",
+            message: "You must be signed in to join rooms.",
+          });
+          ws.close(4401, "Unauthorized");
+          return;
+        }
+
+        socketData.currentUser = currentUser;
+
         switch (message.type) {
           case "rooms.list":
             await sendRoomDirectory(ws, roomService, message.limit);
@@ -151,6 +157,7 @@ export function registerRoomSocket(app: App, roomService: RoomService) {
             return;
         }
       } catch (error) {
+        console.error("room socket message failed", error);
         ws.send(toRoomErrorEvent(error));
       }
     },

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import {
+  ROOM_CODE_LENGTH,
   ROOM_CODE_PARAM,
   type Room,
   type RoomSocketEvent,
@@ -28,10 +29,12 @@ type PlayMenuExperienceProps = {
 
 type QuickBattleView = "home" | "create" | "browse";
 type ConnectionState = "idle" | "connecting" | "connected" | "disconnected";
+type BattleMode = "singleplayer" | "multiplayer";
 
 const quickBattleLabels = {
-  create: "Forge a private circuit and hand out the code.",
-  browse: "Scan live servers and jump straight into one.",
+  home: "Pick a lane and move straight into a room flow.",
+  create: "Open your own lobby, mint a code, and start gathering players.",
+  browse: "Scan live rooms or punch in a code to jump directly in.",
 } as const;
 
 export function PlayMenuExperience({
@@ -52,6 +55,7 @@ export function PlayMenuExperience({
   );
   const [connectionState, setConnectionState] =
     useState<ConnectionState>("idle");
+  const [battleMode, setBattleMode] = useState<BattleMode>("singleplayer");
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [activeRoom, setActiveRoom] = useState<Room | null>(null);
   const [serverName, setServerName] = useState("");
@@ -64,7 +68,10 @@ export function PlayMenuExperience({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copiedValue, setCopiedValue] = useState<"code" | "link" | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
+  const codeMenuRef = useRef<HTMLDivElement>(null);
+  const codeMenuId = useId();
   const pendingJoinCodeRef = useRef(initialRoomCode?.toUpperCase() ?? null);
+  const [isCodeMenuOpen, setIsCodeMenuOpen] = useState(false);
 
   const handleSocketEvent = useEffectEvent((event: MessageEvent<string>) => {
     let payload: RoomSocketEvent;
@@ -79,12 +86,14 @@ export function PlayMenuExperience({
     switch (payload.type) {
       case "connection.ready":
         setConnectionState("connected");
+        setErrorMessage(null);
         setStatusMessage(
           `Socket online. Signed in as ${payload.user.displayName.toUpperCase()}.`,
         );
         return;
 
       case "rooms.list":
+        setErrorMessage(null);
         setRooms(payload.rooms);
         return;
 
@@ -125,9 +134,9 @@ export function PlayMenuExperience({
         return;
 
       case "room.left":
-        if (activeRoom?.id === payload.roomId) {
-          setActiveRoom(null);
-        }
+        setActiveRoom((currentRoom) =>
+          currentRoom?.id === payload.roomId ? null : currentRoom,
+        );
         setStatusMessage("Left the server.");
         return;
 
@@ -144,11 +153,7 @@ export function PlayMenuExperience({
   });
 
   useEffect(() => {
-    if (!session || !hasActivatedRooms) {
-      return;
-    }
-
-    if (socketRef.current && socketRef.current.readyState < WebSocket.CLOSING) {
+    if (!session?.user.id || !hasActivatedRooms) {
       return;
     }
 
@@ -157,52 +162,68 @@ export function PlayMenuExperience({
     const socket = new WebSocket(getRoomSocketUrl());
     socketRef.current = socket;
 
-    socket.addEventListener("open", () => {
-      sendSocketMessage({
-        type: "rooms.list",
-      });
+    const handleOpen = () => {
+      socket.send(
+        JSON.stringify({
+          type: "rooms.list",
+        } satisfies RoomSocketMessage),
+      );
 
       if (pendingJoinCodeRef.current) {
-        sendSocketMessage({
-          type: "rooms.join",
-          code: pendingJoinCodeRef.current,
-        });
+        socket.send(
+          JSON.stringify({
+            type: "rooms.join",
+            code: pendingJoinCodeRef.current,
+          } satisfies RoomSocketMessage),
+        );
       }
-    });
+    };
 
-    socket.addEventListener("message", handleSocketEvent);
-    socket.addEventListener("close", () => {
-      socketRef.current = null;
+    const handleClose = (event: CloseEvent) => {
+      if (socketRef.current === socket) {
+        socketRef.current = null;
+      }
+
       setConnectionState("disconnected");
-    });
-    socket.addEventListener("error", () => {
-      setErrorMessage("Unable to reach the room socket.");
-    });
 
-    return () => {
-      socket.removeEventListener("message", handleSocketEvent);
-      socket.close();
-      socketRef.current = null;
-    };
-  }, [hasActivatedRooms, session]);
-
-  useEffect(() => {
-    if (!isQuickBattleOpen) {
-      return;
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setIsQuickBattleOpen(false);
+      if (event.code === 4401) {
+        setErrorMessage("Socket rejected the session. Sign in again and retry.");
+        return;
       }
-    }
 
-    window.addEventListener("keydown", handleKeyDown);
+      if (event.code !== 1000) {
+        setErrorMessage(
+          event.reason
+            ? `Socket closed (${event.code}): ${event.reason}`
+            : `Socket closed unexpectedly (${event.code}).`,
+        );
+      }
+    };
+
+    const handleError = () => {
+      setErrorMessage(
+        "Socket connection failed before the backend returned a reason.",
+      );
+    };
+
+    socket.addEventListener("open", handleOpen);
+    socket.addEventListener("message", handleSocketEvent);
+    socket.addEventListener("close", handleClose);
+    socket.addEventListener("error", handleError);
 
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      socket.removeEventListener("open", handleOpen);
+      socket.removeEventListener("message", handleSocketEvent);
+      socket.removeEventListener("close", handleClose);
+      socket.removeEventListener("error", handleError);
+
+      if (socketRef.current === socket) {
+        socketRef.current = null;
+      }
+
+      socket.close();
     };
-  }, [isQuickBattleOpen]);
+  }, [hasActivatedRooms, session?.user.id]);
 
   useEffect(() => {
     if (!copiedValue) {
@@ -217,6 +238,28 @@ export function PlayMenuExperience({
       window.clearTimeout(timeout);
     };
   }, [copiedValue]);
+
+  useEffect(() => {
+    function handlePointerDown(event: PointerEvent) {
+      if (!codeMenuRef.current?.contains(event.target as Node)) {
+        setIsCodeMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsCodeMenuOpen(false);
+      }
+    }
+
+    window.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
 
   function sendSocketMessage(message: RoomSocketMessage) {
     const socket = socketRef.current;
@@ -285,15 +328,33 @@ export function PlayMenuExperience({
     try {
       await navigator.clipboard.writeText(value);
       setCopiedValue(kind);
-      setStatusMessage(kind === "code" ? "Server code copied." : "Invite link copied.");
+      setIsCodeMenuOpen(false);
+      setStatusMessage(
+        kind === "code" ? "Server code copied." : "Invite link copied.",
+      );
     } catch {
       setErrorMessage("Clipboard access failed. Copy it manually.");
     }
   }
 
   const activeRoomLink = activeRoom?.joinUrl ?? null;
-  const isSocketReady = connectionState === "connected";
-  const normalizedInitialCode = initialRoomCode?.toUpperCase() ?? null;
+  const isMultiplayerMode = battleMode === "multiplayer";
+  const isInLobby = activeRoom !== null;
+  const hasJoinedRoom = quickBattleView === "browse" && activeRoom !== null;
+  const multiplayerPanelTitle =
+    hasJoinedRoom
+      ? activeRoom.name
+      : quickBattleView === "create"
+        ? "Create Room"
+        : quickBattleView === "browse"
+          ? "Join Lobby by Code"
+          : "Active Lobbies";
+  const currentViewTitle =
+    quickBattleView === "home"
+      ? "Control Room"
+      : quickBattleView === "create"
+        ? "Create Server"
+        : "Browse Servers";
 
   return (
     <>
@@ -310,343 +371,298 @@ export function PlayMenuExperience({
       ) : null}
 
       {isQuickBattleOpen ? (
-        <div className="bb-room-overlay fixed inset-0 z-40 flex items-center justify-center px-4 py-8 md:px-10">
-          <div
-            className="absolute inset-0 bg-[rgba(7,3,3,0.8)] backdrop-blur-[2px]"
-            onClick={() => setIsQuickBattleOpen(false)}
-          />
+        <div className="bb-room-overlay fixed inset-0 z-40 flex items-center justify-center px-4 py-6 md:px-8">
+          <div className="absolute inset-0 bg-[rgba(7,3,3,0.82)] backdrop-blur-[2px]" />
 
-          <section className="bb-room-panel relative z-10 grid w-full max-w-6xl gap-4 overflow-hidden border-2 border-bb-accent bg-bb-bg/96 p-4 shadow-[0_0_0_2px_rgba(255,77,61,0.16),18px_18px_0_0_rgba(0,0,0,0.38)] md:grid-cols-[260px_minmax(0,1fr)] md:p-6">
-            <aside className="bb-room-side border-2 border-bb-border/70 bg-bb-surface/80 p-4">
-              <div className="bb-room-side-header mb-4">
-                <p className="font-sans text-xs uppercase tracking-[0.32em] text-bb-accent-soft">
+          <section
+            className={`relative z-10 w-full overflow-hidden border-2 border-bb-accent bg-bb-bg/96 shadow-[0_0_0_2px_rgba(255,77,61,0.16),18px_18px_0_0_rgba(0,0,0,0.38)] transition-[max-width,height,padding] duration-300 ease-out motion-safe:${
+              isMultiplayerMode
+                ? "animate-[bb-modal-expand_280ms_steps(6,end)]"
+                : "animate-[bb-modal-collapse_220ms_steps(6,end)]"
+            } ${
+              isMultiplayerMode
+                ? "grid h-[620px] max-w-5xl gap-4 pt-3 pr-3 pb-3 pl-3 lg:grid-cols-[320px_minmax(0,1fr)]"
+                : "h-[360px] max-w-[348px] pt-3 pr-3 pb-3 pl-3"
+            }`}
+          >
+            <div className="pointer-events-none absolute inset-0 opacity-35">
+              <div className="bb-red-grid pointer-events-none absolute inset-0" />
+            </div>
+
+            <aside
+              className={`relative z-20 flex min-h-0 w-full flex-col border-2 border-bb-border/70 bg-bb-surface/86 p-4 lg:w-[320px] ${
+                isMultiplayerMode ? "gap-4" : "gap-3"
+              }`}
+            >
+              <div className="relative z-30 pointer-events-auto border-2 border-bb-border/70 bg-[linear-gradient(160deg,rgba(255,77,61,0.18),rgba(18,8,8,0.92))] px-3 pt-2 pb-3">
+                <p className="font-display text-[1.65rem] uppercase leading-[1.6] tracking-[0.12em] text-bb-ink md:text-[2rem]">
                   Quick Battle
                 </p>
-                <h2 className="mt-3 font-display text-2xl uppercase text-bb-ink md:text-3xl">
-                  Server Circuit
-                </h2>
-              </div>
-
-              <div className="grid gap-2">
-                <button
-                  type="button"
-                  onClick={() => setQuickBattleView("home")}
-                  className={railButtonClass(quickBattleView === "home")}
-                >
-                  Overview
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQuickBattleView("create")}
-                  className={railButtonClass(quickBattleView === "create")}
-                >
-                  Create Server
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQuickBattleView("browse")}
-                  className={railButtonClass(quickBattleView === "browse")}
-                >
-                  Browse Servers
-                </button>
-              </div>
-
-              <div className="mt-4 border-2 border-bb-border/70 bg-bb-bg/70 p-3 font-sans text-sm uppercase text-bb-muted-strong">
-                <p>Socket: {connectionState}</p>
-                <p className="mt-2">
-                  {session
-                    ? `Pilot: ${session.user.name.toUpperCase()}`
-                    : "Pilot: login required"}
-                </p>
-                {normalizedInitialCode ? (
-                  <p className="mt-2 text-bb-accent-soft">
-                    Invite code: {normalizedInitialCode}
-                  </p>
+                <div className="mt-5 grid w-full grid-cols-2 gap-1 border-2 border-bb-accent bg-bb-bg/70 p-1">
+                  <button
+                    type="button"
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setBattleMode("singleplayer");
+                    }}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setBattleMode("singleplayer");
+                    }}
+                    className={modePillClass(battleMode === "singleplayer")}
+                  >
+                    Singleplayer
+                  </button>
+                  <button
+                    type="button"
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setBattleMode("multiplayer");
+                    }}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setBattleMode("multiplayer");
+                    }}
+                    className={modePillClass(battleMode === "multiplayer")}
+                  >
+                    Multiplayer
+                  </button>
+                </div>
+                {battleMode === "singleplayer" ? (
+                  <button
+                    type="button"
+                    className="bb-menu-item mt-3 w-full border-2 border-bb-accent bg-bb-accent/14 px-3 py-2 font-display text-sm uppercase text-bb-ink"
+                  >
+                    Play
+                  </button>
                 ) : null}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setIsQuickBattleOpen(false)}
-                className="bb-menu-item mt-4 w-full border-2 border-bb-border/70 bg-transparent px-3 py-2 font-sans text-sm uppercase text-bb-ink md:text-base"
-              >
-                Close Console
-              </button>
+              <div className={`${isMultiplayerMode ? "mt-auto pt-px" : "mt-1"} grid gap-2`}>
+                <button
+                  type="button"
+                  onClick={() => setIsQuickBattleOpen(false)}
+                  className="bb-menu-item border-2 border-bb-border/70 bg-transparent px-3 py-2 font-sans text-sm uppercase text-bb-ink"
+                >
+                  Main Menu
+                </button>
+              </div>
             </aside>
 
-            <div className="grid gap-4">
-              {!session ? (
-                <div className="bb-room-card grid gap-4 border-2 border-bb-border/70 bg-bb-surface/90 p-5">
-                  <p className="font-sans text-xs uppercase tracking-[0.32em] text-bb-accent-soft">
-                    Authentication Gate
-                  </p>
-                  <h3 className="font-display text-2xl uppercase text-bb-ink">
-                    Log in to create or join a server
-                  </h3>
-                  <p className="font-sans text-sm leading-6 text-bb-muted">
-                    The room socket uses your existing account session. Once you
-                    sign in, this panel will light up and start listing live
-                    servers.
-                  </p>
-                  <div>
-                    <Link
-                      href="/login"
-                      className="bb-menu-item inline-flex border-2 border-bb-accent bg-bb-accent/12 px-4 py-2 font-display text-sm uppercase text-bb-ink"
+            {isMultiplayerMode ? (
+              <div className="relative z-10 flex h-full min-h-0 flex-col border-2 border-bb-border/70 bg-bb-surface/86 opacity-100 transition-opacity duration-200">
+                <div className="flex items-center justify-between gap-3 border-b-2 border-bb-border/70 px-4 py-3">
+                  <div
+                    key={multiplayerPanelTitle}
+                    className="motion-safe:animate-[bb-panel-enter_180ms_steps(6,end)]"
+                  >
+                    <p className="relative -top-1 font-display text-lg leading-none uppercase tracking-[0.12em] text-bb-ink">
+                      {multiplayerPanelTitle}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 border-2 border-bb-border/70 bg-bb-bg/50 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setQuickBattleView("home")}
+                      className={headerPillClass(quickBattleView === "home")}
                     >
-                      Open Login
-                    </Link>
+                      Lobbies
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQuickBattleView("create")}
+                      className={headerPillClass(quickBattleView === "create")}
+                    >
+                      Create
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQuickBattleView("browse")}
+                      className={headerPillClass(quickBattleView === "browse")}
+                    >
+                      {isInLobby ? "Lobby" : "Join"}
+                    </button>
                   </div>
                 </div>
-              ) : (
-                <>
-                  {activeRoom ? (
-                    <div className="bb-room-card grid gap-4 border-2 border-bb-accent/70 bg-[linear-gradient(135deg,rgba(255,77,61,0.15),rgba(18,8,8,0.92))] p-5">
-                      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                        <div>
-                          <p className="font-sans text-xs uppercase tracking-[0.32em] text-bb-accent-soft">
-                            Current Server
-                          </p>
-                          <h3 className="mt-3 font-display text-2xl uppercase text-bb-ink md:text-3xl">
-                            {activeRoom.name}
-                          </h3>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleLeaveServer}
-                          className="bb-menu-item border-2 border-bb-border/70 bg-bb-bg/70 px-3 py-2 font-sans text-sm uppercase text-bb-ink"
-                        >
-                          Leave Server
-                        </button>
-                      </div>
 
-                      <div className="grid gap-3 md:grid-cols-[180px_minmax(0,1fr)]">
-                        <div className="border-2 border-bb-border/70 bg-bb-bg/65 p-3">
-                          <p className="font-sans text-xs uppercase tracking-[0.24em] text-bb-muted-strong">
-                            Share Code
-                          </p>
-                          <p className="mt-3 font-display text-3xl uppercase text-bb-accent">
-                            {activeRoom.code}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => copyValue("code", activeRoom.code)}
-                            className="bb-menu-item mt-3 w-full border-2 border-bb-border/70 bg-transparent px-3 py-2 font-sans text-sm uppercase text-bb-ink"
-                          >
-                            {copiedValue === "code" ? "Copied" : "Copy Code"}
-                          </button>
-                        </div>
+                <div className="flex-1 overflow-y-auto px-3 py-2">
+                  <div
+                    key={quickBattleView}
+                    className="motion-safe:animate-[bb-panel-enter_180ms_steps(6,end)]"
+                  >
+                    {quickBattleView === "home" ? (
+                      rooms.length > 0 ? (
+                        <div className="grid gap-1.5">
+                          {rooms.map((room) => {
+                            const isActiveRoom = activeRoom?.id === room.id;
 
-                        <div className="border-2 border-bb-border/70 bg-bb-bg/65 p-3">
-                          <p className="font-sans text-xs uppercase tracking-[0.24em] text-bb-muted-strong">
-                            Invite Link
-                          </p>
-                          <p className="mt-3 break-all font-sans text-sm leading-6 text-bb-ink">
-                            {activeRoomLink}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => activeRoomLink && copyValue("link", activeRoomLink)}
-                            className="bb-menu-item mt-3 border-2 border-bb-border/70 bg-transparent px-3 py-2 font-sans text-sm uppercase text-bb-ink"
-                          >
-                            {copiedValue === "link" ? "Copied" : "Copy Invite Link"}
-                          </button>
+                            return (
+                              <button
+                                key={room.id}
+                                type="button"
+                                onClick={() => {
+                                  setJoinCode(room.code);
+                                  handleJoinServer(room.code);
+                                }}
+                                className={`bb-menu-item flex w-full items-start justify-between gap-3 border-2 px-2.5 py-2 text-left transition-colors ${
+                                  isActiveRoom
+                                    ? "border-bb-accent bg-bb-accent/10"
+                                    : "border-bb-border/70 bg-bb-bg/40"
+                                }`}
+                              >
+                                <span className="min-w-0">
+                                  <span className="block font-display text-[0.82rem] uppercase tracking-[0.08em] text-bb-ink md:text-[0.88rem]">
+                                    {room.name}
+                                  </span>
+                                  <span className="mt-0.5 block font-sans text-[0.72rem] uppercase tracking-[0.12em] text-bb-muted-strong md:text-[0.78rem]">
+                                    {room.host.displayName} · {room.memberCount}/20
+                                  </span>
+                                </span>
+                                <span className="shrink-0 border border-bb-border/70 px-1.5 py-0.5 font-sans text-[0.6rem] uppercase tracking-[0.16em] text-bb-accent-soft">
+                                  {room.code}
+                                </span>
+                              </button>
+                            );
+                          })}
                         </div>
-                      </div>
-
-                      <div className="grid gap-2 border-2 border-bb-border/70 bg-bb-bg/65 p-3">
-                        <p className="font-sans text-xs uppercase tracking-[0.24em] text-bb-muted-strong">
-                          Members Online
+                      ) : (
+                        <div className="flex h-full min-h-[180px] items-center justify-center border-2 border-dashed border-bb-border/60 bg-bb-bg/30 px-6 text-center">
+                          <p className="font-sans text-sm uppercase tracking-[0.14em] text-bb-muted-strong">
+                            No active lobbies yet.
+                          </p>
+                        </div>
+                      )
+                    ) : quickBattleView === "create" ? (
+                      <div className="flex h-full min-h-[180px] items-center justify-center border-2 border-dashed border-bb-border/60 bg-bb-bg/30 px-6 text-center">
+                        <p className="font-sans text-sm uppercase tracking-[0.14em] text-bb-muted-strong">
+                          Room creation panel coming next.
                         </p>
-                        <div className="grid gap-2 md:grid-cols-2">
-                          {activeRoom.members.map((member) => (
-                            <div
-                              key={member.userId}
-                              className="flex items-center justify-between border-2 border-bb-border/60 bg-bb-surface/80 px-3 py-2"
-                            >
-                              <span className="font-sans text-sm uppercase text-bb-ink">
-                                {member.displayName}
-                              </span>
-                              <span className="font-sans text-xs uppercase tracking-[0.18em] text-bb-accent-soft">
-                                {member.userId === activeRoom.host.userId ? "Host" : "Member"}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
                       </div>
-                    </div>
-                  ) : null}
-
-                  {quickBattleView === "home" ? (
-                    <div className="grid gap-4 md:grid-cols-2">
-                      {(
-                        [
-                          ["create", "Create Server"],
-                          ["browse", "Browse Servers"],
-                        ] as const
-                      ).map(([view, label]) => (
-                        <button
-                          key={view}
-                          type="button"
-                          onClick={() => setQuickBattleView(view)}
-                          className="bb-room-card bb-menu-item flex flex-col items-start gap-3 border-2 border-bb-border/70 bg-bb-surface/90 p-5 text-left"
-                        >
-                          <span className="font-display text-2xl uppercase text-bb-ink">
-                            {label}
-                          </span>
-                          <span className="font-sans text-sm leading-6 text-bb-muted">
-                            {quickBattleLabels[view]}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-
-                  {quickBattleView === "create" ? (
-                    <div className="bb-room-card grid gap-4 border-2 border-bb-border/70 bg-bb-surface/90 p-5">
-                      <div>
-                        <p className="font-sans text-xs uppercase tracking-[0.32em] text-bb-accent-soft">
-                          Create Server
-                        </p>
-                        <h3 className="mt-3 font-display text-2xl uppercase text-bb-ink">
-                          Open a shareable room
-                        </h3>
-                      </div>
-
-                      <label className="grid gap-2">
-                        <span className="font-sans text-xs uppercase tracking-[0.24em] text-bb-muted-strong">
-                          Server Name
-                        </span>
-                        <input
-                          value={serverName}
-                          onChange={(event) => setServerName(event.target.value)}
-                          placeholder={`${session.user.name}'s server`}
-                          className="border-2 border-bb-border/70 bg-bb-bg/80 px-4 py-3 font-sans text-sm uppercase text-bb-ink outline-none transition-colors focus:border-bb-accent"
-                        />
-                      </label>
-
-                      <div className="flex flex-wrap gap-3">
-                        <button
-                          type="button"
-                          onClick={handleCreateServer}
-                          disabled={!isSocketReady}
-                          className="bb-menu-item border-2 border-bb-accent bg-bb-accent/14 px-4 py-3 font-display text-sm uppercase text-bb-ink disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {isSocketReady ? "Launch Server" : "Connecting..."}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setQuickBattleView("browse")}
-                          className="bb-menu-item border-2 border-bb-border/70 bg-transparent px-4 py-3 font-sans text-sm uppercase text-bb-ink"
-                        >
-                          View Live Servers
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {quickBattleView === "browse" ? (
-                    <div className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
-                      <div className="bb-room-card grid gap-4 border-2 border-bb-border/70 bg-bb-surface/90 p-5">
-                        <div>
-                          <p className="font-sans text-xs uppercase tracking-[0.32em] text-bb-accent-soft">
-                            Join by Code
-                          </p>
-                          <h3 className="mt-3 font-display text-2xl uppercase text-bb-ink">
-                            Punch in the signal
-                          </h3>
-                        </div>
-
-                        <input
-                          value={joinCode}
-                          onChange={(event) =>
-                            setJoinCode(event.target.value.toUpperCase())
-                          }
-                          maxLength={6}
-                          placeholder={ROOM_CODE_PARAM.toUpperCase()}
-                          className="border-2 border-bb-border/70 bg-bb-bg/80 px-4 py-3 font-display text-2xl uppercase tracking-[0.3em] text-bb-ink outline-none transition-colors focus:border-bb-accent"
-                        />
-
-                        <button
-                          type="button"
-                          onClick={() => handleJoinServer(joinCode)}
-                          className="bb-menu-item border-2 border-bb-accent bg-bb-accent/14 px-4 py-3 font-display text-sm uppercase text-bb-ink"
-                        >
-                          Join Server
-                        </button>
-                      </div>
-
-                      <div className="bb-room-card grid gap-4 border-2 border-bb-border/70 bg-bb-surface/90 p-5">
-                        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                          <div>
-                            <p className="font-sans text-xs uppercase tracking-[0.32em] text-bb-accent-soft">
-                              Live Directory
+                    ) : hasJoinedRoom ? (
+                      <div className="flex min-h-full flex-1 flex-col gap-3">
+                        <div className="flex h-[440px] flex-col gap-2 border-2 border-bb-border/70 bg-bb-bg/30 p-3">
+                          <div className="flex items-center justify-between gap-3">
+                            <p className="font-sans text-[0.72rem] uppercase tracking-[0.14em] text-bb-muted-strong">
+                              Members
                             </p>
-                            <h3 className="mt-3 font-display text-2xl uppercase text-bb-ink">
-                              Browse active servers
-                            </h3>
+                            <p className="font-sans text-[0.72rem] uppercase tracking-[0.14em] text-bb-muted-strong">
+                              {activeRoom.memberCount}/20
+                            </p>
+                          </div>
+                          <div className="grid min-h-0 flex-1 gap-1.5 overflow-y-auto pr-1">
+                            {activeRoom.members.map((member) => (
+                              <div
+                                key={member.userId}
+                                className="flex items-center justify-between gap-2 border border-bb-border/60 bg-bb-bg/30 px-2 py-1"
+                              >
+                                <span className="font-display text-[0.62rem] uppercase tracking-[0.04em] text-bb-ink md:text-[0.68rem]">
+                                  {member.displayName}
+                                </span>
+                                {member.userId === activeRoom.host.userId ? (
+                                  <span className="font-sans text-[0.52rem] uppercase tracking-[0.1em] text-bb-accent-soft">
+                                    Host
+                                  </span>
+                                ) : null}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="mt-auto grid items-stretch gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+                          <button
+                            type="button"
+                            onClick={handleLeaveServer}
+                            className="bb-menu-item flex h-full w-full items-center justify-center border-2 border-bb-border/70 bg-transparent px-3 py-2 font-sans text-sm uppercase text-bb-ink"
+                          >
+                            Leave Lobby
+                          </button>
+                          <div
+                            ref={codeMenuRef}
+                            className="relative flex h-full justify-self-end"
+                          >
+                            <button
+                              type="button"
+                              aria-expanded={isCodeMenuOpen}
+                              aria-controls={codeMenuId}
+                              onClick={() =>
+                                setIsCodeMenuOpen((currentOpen) => !currentOpen)
+                              }
+                              className="bb-menu-item flex h-full items-center justify-center border-2 border-bb-border/70 bg-bb-bg/40 px-3 py-2 font-display text-[0.8rem] uppercase text-bb-ink"
+                            >
+                              {activeRoom.code}
+                            </button>
+                            <div
+                              id={codeMenuId}
+                              className={`absolute right-0 bottom-full z-20 mb-1.5 w-[10rem] origin-bottom-right border-2 border-bb-border bg-bb-surface p-1.5 shadow-[6px_6px_0_0_var(--bb-shadow)] transition-[opacity,transform] duration-100 [transition-timing-function:steps(2,end)] ${
+                                isCodeMenuOpen
+                                  ? "pointer-events-auto translate-y-0 opacity-100"
+                                  : "pointer-events-none translate-y-2 opacity-0"
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => copyValue("code", activeRoom.code)}
+                                className="bb-menu-item w-full border-2 border-bb-border/60 bg-transparent px-3 py-2 text-left font-sans text-sm uppercase text-bb-ink"
+                              >
+                                Copy Code
+                              </button>
+                              {activeRoomLink ? (
+                                <button
+                                  type="button"
+                                  onClick={() => copyValue("link", activeRoomLink)}
+                                  className="bb-menu-item mt-1.5 w-full border-2 border-bb-border/60 bg-transparent px-3 py-2 text-left font-sans text-sm uppercase text-bb-ink"
+                                >
+                                  Copy Link
+                                </button>
+                              ) : null}
+                            </div>
                           </div>
                           <button
                             type="button"
-                            onClick={() =>
-                              sendSocketMessage({
-                                type: "rooms.list",
-                              })
-                            }
-                            className="bb-menu-item border-2 border-bb-border/70 bg-transparent px-3 py-2 font-sans text-sm uppercase text-bb-ink"
+                            className="bb-menu-item flex h-full items-center justify-center border-2 border-bb-accent/70 bg-bb-accent/10 px-3 py-2 font-sans text-sm uppercase text-bb-ink"
                           >
-                            Refresh
+                            Ready
                           </button>
                         </div>
-
-                        <div className="grid gap-3">
-                          {rooms.length === 0 ? (
-                            <div className="border-2 border-dashed border-bb-border/70 bg-bb-bg/60 px-4 py-8 text-center font-sans text-sm uppercase text-bb-muted-strong">
-                              No public servers yet. Create the first one.
-                            </div>
-                          ) : (
-                            rooms.map((room) => (
-                              <div
-                                key={room.id}
-                                className="grid gap-3 border-2 border-bb-border/70 bg-bb-bg/65 p-4 md:grid-cols-[minmax(0,1fr)_auto]"
-                              >
-                                <div className="min-w-0">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-display text-xl uppercase text-bb-ink">
-                                      {room.name}
-                                    </span>
-                                    <span className="border border-bb-accent/70 px-2 py-1 font-sans text-[0.65rem] uppercase tracking-[0.2em] text-bb-accent-soft">
-                                      {room.code}
-                                    </span>
-                                  </div>
-                                  <p className="mt-3 font-sans text-sm uppercase text-bb-muted">
-                                    Host {room.host.displayName} · {room.memberCount} online
-                                  </p>
-                                </div>
-                                <div className="flex items-center">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleJoinServer(room.code)}
-                                    className="bb-menu-item border-2 border-bb-accent bg-bb-accent/14 px-4 py-3 font-display text-sm uppercase text-bb-ink"
-                                  >
-                                    Join
-                                  </button>
-                                </div>
-                              </div>
-                            ))
-                          )}
-                        </div>
                       </div>
-                    </div>
-                  ) : null}
-
-                  {errorMessage ? (
-                    <p className="border-2 border-[#8a2420] bg-[#2a0d0b] px-4 py-3 font-sans text-sm uppercase text-[#ffb0a7]">
-                      {errorMessage}
-                    </p>
-                  ) : null}
-                </>
-              )}
-            </div>
+                    ) : (
+                      <div className="grid gap-3">
+                        <label className="grid gap-2">
+                          <span className="font-sans text-[0.72rem] uppercase tracking-[0.14em] text-bb-muted-strong">
+                            Room Code
+                          </span>
+                          <input
+                            value={joinCode}
+                            onChange={(event) =>
+                              setJoinCode(event.target.value.toUpperCase())
+                            }
+                            maxLength={ROOM_CODE_LENGTH}
+                            placeholder="ABC123"
+                            className="border-2 border-bb-border/70 bg-bb-bg/40 px-3 py-2 font-display text-base uppercase tracking-[0.16em] text-bb-ink outline-none placeholder:text-bb-muted focus:border-bb-accent"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => handleJoinServer(joinCode)}
+                          className="bb-menu-item w-full border-2 border-bb-accent bg-bb-accent/10 px-3 py-2 font-display text-sm uppercase text-bb-ink"
+                        >
+                          Join Lobby
+                        </button>
+                        {errorMessage ? (
+                          <p className="font-sans text-[0.72rem] uppercase tracking-[0.12em] text-[#ffb0a7]">
+                            {errorMessage}
+                          </p>
+                        ) : null}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : null}
           </section>
         </div>
       ) : null}
@@ -654,10 +670,18 @@ export function PlayMenuExperience({
   );
 }
 
-function railButtonClass(isActive: boolean) {
-  return `bb-menu-item border-2 px-3 py-2 text-left font-sans text-sm uppercase md:text-base ${
+function modePillClass(isActive: boolean) {
+  return `flex min-w-0 cursor-pointer items-center justify-center border px-2 py-2 text-center font-sans text-[0.55rem] uppercase tracking-[0.14em] transition-colors md:text-[0.6rem] ${
     isActive
-      ? "border-bb-accent bg-bb-accent/12 text-bb-ink"
-      : "border-bb-border/70 bg-transparent text-bb-muted"
+      ? "border-bb-selection-ink bg-bb-accent text-bb-selection-ink"
+      : "border-transparent bg-transparent text-bb-muted hover:border-bb-accent/40 hover:text-bb-ink"
+  }`;
+}
+
+function headerPillClass(isActive: boolean) {
+  return `bb-menu-item min-w-[4.8rem] border px-3 py-2 text-center font-sans text-[0.75rem] uppercase tracking-[0.14em] transition-colors ${
+    isActive
+      ? "border-bb-selection-ink bg-bb-accent text-bb-selection-ink"
+      : "border-transparent bg-transparent text-bb-muted hover:border-bb-accent/40 hover:text-bb-ink"
   }`;
 }

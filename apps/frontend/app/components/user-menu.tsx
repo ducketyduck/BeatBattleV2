@@ -77,7 +77,10 @@ export function UserMenu({ initialSession }: UserMenuProps) {
   }
 
   return (
-    <div ref={containerRef} className="relative flex flex-col items-end gap-2">
+    <div
+      ref={containerRef}
+      className="pointer-events-auto relative flex flex-col items-end gap-2"
+    >
       <button
         type="button"
         aria-expanded={isOpen}
