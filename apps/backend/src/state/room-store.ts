@@ -9,6 +9,7 @@ export interface StoredRoom {
   ownerAvatarUrl: string | null;
   genre: string;
   visibility: string;
+  spiceLevel: number;
 }
 
 export interface StoredRoomMember {

@@ -89,6 +89,7 @@ export function registerRoomSocket(app: App, roomService: RoomService) {
               name: message.name,
               genre: message.genre,
               visibility: message.visibility,
+              spiceLevel: message.spiceLevel,
             });
 
             joinSocketToRoom(ws, room.id);

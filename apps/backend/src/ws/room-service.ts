@@ -53,6 +53,7 @@ export class RoomService {
           memberCount: await this.store.getMemberCount(room.id),
           genre: room.genre as RoomGenre,
           visibility: room.visibility as RoomVisibility,
+          spiceLevel: room.spiceLevel,
         })),
     );
   }
@@ -62,11 +63,13 @@ export class RoomService {
     name,
     genre,
     visibility,
+    spiceLevel,
   }: {
     user: SessionUser;
     name?: string;
     genre?: RoomGenre;
     visibility?: RoomVisibility;
+    spiceLevel?: number;
   }): Promise<Room> {
     const owner = this.toStoredRoomMember(user);
     const roomName = normalizeRoomName(name, owner.displayName);
@@ -84,6 +87,7 @@ export class RoomService {
         ownerAvatarUrl: owner.avatarUrl,
         genre: genre ?? "trap",
         visibility: visibility ?? "public",
+        spiceLevel: spiceLevel ?? 3,
       };
 
       const created = await this.store.createRoom(room, owner);
@@ -199,6 +203,7 @@ export class RoomService {
       })),
       genre: room.genre as RoomGenre,
       visibility: room.visibility as RoomVisibility,
+      spiceLevel: room.spiceLevel,
     };
   }
 

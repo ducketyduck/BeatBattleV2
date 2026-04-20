@@ -70,6 +70,7 @@ export function PlayMenuExperience({
   const [serverName, setServerName] = useState("");
   const [serverGenre, setServerGenre] = useState<RoomGenre>("trap");
   const [serverVisibility, setServerVisibility] = useState<RoomVisibility>("public");
+  const [serverSpice, setServerSpice] = useState([true, true, true]);
   const [joinCode, setJoinCode] = useState(initialRoomCode ?? "");
   const [statusMessage, setStatusMessage] = useState<string | null>(
     initialRoomCode
@@ -338,6 +339,7 @@ export function PlayMenuExperience({
       name: serverName.trim() || undefined,
       genre: serverGenre,
       visibility: serverVisibility,
+      spiceLevel: serverSpice.filter(Boolean).length,
     });
   }
 
@@ -630,8 +632,9 @@ export function PlayMenuExperience({
                                     {room.host.displayName} · {room.memberCount}/20
                                   </span>
                                 </span>
-                                <span className="shrink-0 border border-bb-border/70 px-2 py-1 font-sans text-[0.68rem] uppercase tracking-[0.14em] text-bb-accent-soft">
-                                  {room.code}
+                                <span className="flex shrink-0 flex-col items-end gap-1">
+                                  <span className="border border-bb-border/70 px-2 py-1 font-sans text-[0.68rem] uppercase tracking-[0.14em] text-bb-accent-soft">{room.code}</span>
+                                  <span className="border border-bb-border/50 px-2 py-0.5 font-sans text-[0.62rem] uppercase tracking-[0.14em] text-bb-muted-strong">{room.genre}</span>
                                 </span>
                               </button>
                             );
@@ -645,11 +648,95 @@ export function PlayMenuExperience({
                         </div>
                       )
                     ) : quickBattleView === "create" ? (
-                      <div className="flex h-full min-h-[220px] items-center justify-center border-2 border-dashed border-bb-border/60 bg-bb-bg/30 px-8 text-center">
-                        <p className="font-sans text-[1rem] uppercase tracking-[0.14em] text-bb-muted-strong">
-                          Room creation panel coming next.
-                        </p>
+                      hasCreatedRoom ? (
+                      <div className="flex min-h-full flex-1 flex-col gap-4">
+                        <div className="flex h-[500px] flex-col gap-3 border-2 border-bb-border/70 bg-bb-bg/30 p-4">
+                          <div className="flex items-center justify-between gap-3">
+                            <p className="font-sans text-[0.82rem] uppercase tracking-[0.14em] text-bb-muted-strong">Members</p>
+                            <p className="font-sans text-[0.82rem] uppercase tracking-[0.14em] text-bb-muted-strong">{activeRoom.memberCount}/20</p>
+                          </div>
+                          <div className="grid min-h-0 flex-1 gap-2 overflow-y-auto pr-1">
+                            {activeRoom.members.map((member) => (
+                              <div key={member.userId} className="flex items-center justify-between gap-2 border border-bb-border/60 bg-bb-bg/30 px-3 py-1.5">
+                                <span className="font-display text-[0.75rem] uppercase tracking-[0.05em] text-bb-ink bb-text-depth md:text-[0.8rem]">{member.displayName}</span>
+                                {member.userId === activeRoom.host.userId ? (
+                                  <span className="font-sans text-[0.62rem] uppercase tracking-[0.1em] text-bb-accent-soft">Host</span>
+                                ) : null}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="mt-auto grid items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+                          <button type="button" onClick={handleLeaveServer} className="bb-menu-item flex h-full w-full items-center justify-center border-2 border-bb-border/70 bg-bb-surface/72 px-4 py-3 font-sans text-[0.9rem] uppercase text-bb-ink">Leave Room</button>
+                          <div ref={codeMenuRef} className="relative flex h-full justify-self-end">
+                            <button type="button" aria-expanded={isCodeMenuOpen} aria-controls={codeMenuId} onClick={() => setIsCodeMenuOpen((o) => !o)} className="bb-menu-item flex h-full items-center justify-center border-2 border-bb-border/70 bg-bb-bg/40 px-4 py-3 font-display text-[0.9rem] uppercase text-bb-ink bb-text-depth">{activeRoom.code}</button>
+                            <div id={codeMenuId} className={`absolute right-0 bottom-full z-20 mb-1.5 w-[10rem] origin-bottom-right border-2 border-bb-border bg-bb-surface p-1.5 shadow-[6px_6px_0_0_var(--bb-shadow)] transition-[opacity,transform] duration-180 ease-out ${isCodeMenuOpen ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"}`}>
+                              <button type="button" onClick={() => copyValue("code", activeRoom.code)} className="bb-menu-item w-full border-2 border-bb-border/60 bg-bb-surface/78 px-3 py-2.5 text-left font-sans text-[0.85rem] uppercase text-bb-ink">Copy Code</button>
+                              {activeRoomLink ? (
+                                <button type="button" onClick={() => copyValue("link", activeRoomLink)} className="bb-menu-item mt-1.5 w-full border-2 border-bb-border/60 bg-bb-surface/78 px-3 py-2.5 text-left font-sans text-[0.85rem] uppercase text-bb-ink">Copy Link</button>
+                              ) : null}
+                            </div>
+                          </div>
+                          <button type="button" className="bb-menu-item flex h-full items-center justify-center border-2 border-bb-accent/70 bg-bb-accent/10 px-4 py-3 font-sans text-[0.9rem] uppercase text-bb-ink">Ready</button>
+                        </div>
                       </div>
+                      ) : (
+                      <div className="grid gap-4">
+                        <label className="grid gap-2.5">
+                          <span className="font-sans text-[0.82rem] uppercase tracking-[0.14em] text-bb-muted-strong">
+                            Server Name <span className="text-bb-muted">(optional)</span>
+                          </span>
+                          <input
+                            value={serverName}
+                            onChange={(e) => setServerName(e.target.value)}
+                            maxLength={64}
+                            placeholder="My Battle Room"
+                            className="border-2 border-bb-border/70 bg-bb-bg/40 px-4 py-3 font-display text-[1.2rem] uppercase tracking-[0.16em] text-bb-ink outline-none placeholder:text-bb-muted focus:border-bb-accent bb-text-depth"
+                          />
+                        </label>
+                        <div className="grid gap-2.5">
+                          <span className="font-sans text-[0.82rem] uppercase tracking-[0.14em] text-bb-muted-strong">Genre</span>
+                          <div className="grid grid-cols-2 gap-1 border-2 border-bb-border/70 bg-bb-bg/50 p-1">
+                            {ROOM_GENRES.map((g) => (
+                              <button key={g} type="button" onClick={() => setServerGenre(g)} className={optionPillClass(serverGenre === g)}>{g}</button>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="grid gap-2.5">
+                          <span className="font-sans text-[0.82rem] uppercase tracking-[0.14em] text-bb-muted-strong">Visibility</span>
+                          <div className="grid grid-cols-2 gap-1 border-2 border-bb-border/70 bg-bb-bg/50 p-1">
+                            {ROOM_VISIBILITIES.map((v) => (
+                              <button key={v} type="button" onClick={() => setServerVisibility(v)} className={optionPillClass(serverVisibility === v)}>
+                                {v === "code_only" ? "Code Only" : v}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="grid gap-2.5">
+                          <span className="font-sans text-[0.82rem] uppercase tracking-[0.14em] text-bb-muted-strong">Spice Level</span>
+                          <div className="flex gap-2">
+                            {serverSpice.map((active, i) => (
+                              <button
+                                key={i}
+                                type="button"
+                                onClick={() => setServerSpice((prev) => prev.map((v, j) => (j === i ? !v : v)))}
+                                className={`bb-menu-item flex h-14 flex-1 items-center justify-center gap-0.5 border-2 transition-all ${active ? "border-bb-border/70 bg-bb-bg/40" : "border-bb-border/30 bg-bb-bg/20"}`}
+                              >
+                                {Array.from({ length: i + 1 }, (_, j) => (
+                                  <img key={j} src="/images/chili.png" alt="chili" className={`h-7 w-7 object-contain transition-all ${active ? "opacity-100" : "opacity-25 grayscale"}`} />
+                                ))}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <button type="button" onClick={handleCreateServer} className="bb-menu-item w-full border-2 border-bb-accent bg-bb-accent/10 px-4 py-3 font-display text-[1rem] uppercase text-bb-ink bb-text-depth">
+                          Create Room
+                        </button>
+                        {errorMessage ? (
+                          <p className="font-sans text-[0.72rem] uppercase tracking-[0.12em] text-[#ffb0a7]">{errorMessage}</p>
+                        ) : null}
+                      </div>
+                      )
                     ) : hasJoinedRoom ? (
                       <div className="flex min-h-full flex-1 flex-col gap-4">
                         <div className="flex h-[500px] flex-col gap-3 border-2 border-bb-border/70 bg-bb-bg/30 p-4">
@@ -785,6 +872,14 @@ function modePillClass(isActive: boolean, isDisabled = false) {
       : isActive
         ? "cursor-pointer border-bb-selection-ink bg-bb-accent text-bb-selection-ink"
         : "cursor-pointer border-transparent bg-bb-surface/72 text-bb-muted hover:border-bb-accent/40 hover:text-bb-ink"
+  }`;
+}
+
+function optionPillClass(isActive: boolean) {
+  return `bb-menu-item px-3 py-2.5 text-center font-sans text-[0.82rem] uppercase tracking-[0.12em] transition-colors ${
+    isActive
+      ? "border border-bb-selection-ink bg-bb-accent text-bb-selection-ink"
+      : "border border-transparent bg-bb-surface/72 text-bb-muted hover:border-bb-accent/40 hover:text-bb-ink"
   }`;
 }
 

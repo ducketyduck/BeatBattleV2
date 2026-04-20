@@ -7,6 +7,8 @@ export const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const ROOM_CODE_PARAM = "roomCode";
 export const ROOM_GENRES = ["trap", "edm"] as const;
 export const ROOM_VISIBILITIES = ["public", "code_only"] as const;
+export const ROOM_SPICE_MIN = 0;
+export const ROOM_SPICE_MAX = 3;
 export type RoomGenre = (typeof ROOM_GENRES)[number];
 export type RoomVisibility = (typeof ROOM_VISIBILITIES)[number];
 
@@ -26,6 +28,7 @@ export const roomSummarySchema = t.Object({
   memberCount: t.Integer({ minimum: 1 }),
   genre: t.Union([t.Literal("trap"), t.Literal("edm")]),
   visibility: t.Union([t.Literal("public"), t.Literal("code_only")]),
+  spiceLevel: t.Integer({ minimum: ROOM_SPICE_MIN, maximum: ROOM_SPICE_MAX }),
 });
 
 export const roomSchema = t.Composite([
@@ -55,6 +58,7 @@ export const createRoomMessageSchema = t.Object({
   ),
   genre: t.Optional(t.Union([t.Literal("trap"), t.Literal("edm")])),
   visibility: t.Optional(t.Union([t.Literal("public"), t.Literal("code_only")])),
+  spiceLevel: t.Optional(t.Integer({ minimum: ROOM_SPICE_MIN, maximum: ROOM_SPICE_MAX })),
 });
 
 export const joinRoomMessageSchema = t.Object({
