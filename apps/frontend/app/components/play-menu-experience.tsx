@@ -5,10 +5,14 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import {
   ROOM_CODE_LENGTH,
   ROOM_CODE_PARAM,
+  ROOM_GENRES,
+  ROOM_VISIBILITIES,
   type Room,
+  type RoomGenre,
   type RoomSocketEvent,
   type RoomSocketMessage,
   type RoomSummary,
+  type RoomVisibility,
 } from "@repo/api/rooms";
 import { authClient } from "../../lib/auth-client";
 import type { AuthSession } from "../../lib/auth";
@@ -58,10 +62,14 @@ export function PlayMenuExperience({
   );
   const [connectionState, setConnectionState] =
     useState<ConnectionState>("idle");
-  const [battleMode, setBattleMode] = useState<BattleMode>("singleplayer");
+  const [battleMode, setBattleMode] = useState<BattleMode>(
+    initialRoomCode !== null && initialSession !== null ? "multiplayer" : "singleplayer",
+  );
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [activeRoom, setActiveRoom] = useState<Room | null>(null);
   const [serverName, setServerName] = useState("");
+  const [serverGenre, setServerGenre] = useState<RoomGenre>("trap");
+  const [serverVisibility, setServerVisibility] = useState<RoomVisibility>("public");
   const [joinCode, setJoinCode] = useState(initialRoomCode ?? "");
   const [statusMessage, setStatusMessage] = useState<string | null>(
     initialRoomCode
@@ -328,6 +336,8 @@ export function PlayMenuExperience({
     sendSocketMessage({
       type: "rooms.create",
       name: serverName.trim() || undefined,
+      genre: serverGenre,
+      visibility: serverVisibility,
     });
   }
 
@@ -382,8 +392,9 @@ export function PlayMenuExperience({
   const isMultiplayerMode = battleMode === "multiplayer";
   const isInLobby = activeRoom !== null;
   const hasJoinedRoom = quickBattleView === "browse" && activeRoom !== null;
+  const hasCreatedRoom = quickBattleView === "create" && activeRoom !== null;
   const multiplayerPanelTitle =
-    hasJoinedRoom
+    hasJoinedRoom || hasCreatedRoom
       ? activeRoom.name
       : quickBattleView === "create"
         ? "Create Room"

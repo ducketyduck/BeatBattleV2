@@ -5,6 +5,10 @@ export const DEFAULT_ROOM_LIST_LIMIT = 25;
 export const MAX_ROOM_LIST_LIMIT = 50;
 export const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const ROOM_CODE_PARAM = "roomCode";
+export const ROOM_GENRES = ["trap", "edm"] as const;
+export const ROOM_VISIBILITIES = ["public", "code_only"] as const;
+export type RoomGenre = (typeof ROOM_GENRES)[number];
+export type RoomVisibility = (typeof ROOM_VISIBILITIES)[number];
 
 export const roomMemberSchema = t.Object({
   userId: t.String({ minLength: 1 }),
@@ -20,6 +24,8 @@ export const roomSummarySchema = t.Object({
   createdAt: t.String({ format: "date-time" }),
   host: roomMemberSchema,
   memberCount: t.Integer({ minimum: 1 }),
+  genre: t.Union([t.Literal("trap"), t.Literal("edm")]),
+  visibility: t.Union([t.Literal("public"), t.Literal("code_only")]),
 });
 
 export const roomSchema = t.Composite([
@@ -47,6 +53,8 @@ export const createRoomMessageSchema = t.Object({
       maxLength: 64,
     }),
   ),
+  genre: t.Optional(t.Union([t.Literal("trap"), t.Literal("edm")])),
+  visibility: t.Optional(t.Union([t.Literal("public"), t.Literal("code_only")])),
 });
 
 export const joinRoomMessageSchema = t.Object({

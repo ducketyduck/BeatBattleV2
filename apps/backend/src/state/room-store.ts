@@ -7,6 +7,8 @@ export interface StoredRoom {
   ownerUserId: string;
   ownerDisplayName: string;
   ownerAvatarUrl: string | null;
+  genre: string;
+  visibility: string;
 }
 
 export interface StoredRoomMember {

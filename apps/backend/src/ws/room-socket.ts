@@ -87,6 +87,8 @@ export function registerRoomSocket(app: App, roomService: RoomService) {
             const room = await roomService.createRoom({
               user: currentUser,
               name: message.name,
+              genre: message.genre,
+              visibility: message.visibility,
             });
 
             joinSocketToRoom(ws, room.id);

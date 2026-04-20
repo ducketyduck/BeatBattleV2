@@ -7,8 +7,10 @@ import {
   ROOM_CODE_PARAM,
   type SessionUser,
   type Room,
+  type RoomGenre,
   type RoomMember,
   type RoomSummary,
+  type RoomVisibility,
 } from "@repo/api";
 import type { RoomStore, StoredRoom, StoredRoomMember } from "../state/room-store";
 
@@ -39,24 +41,32 @@ export class RoomService {
     const rooms = await this.store.listRooms(clampedLimit);
 
     return Promise.all(
-      rooms.map(async (room) => ({
-        id: room.id,
-        name: room.name,
-        code: room.code,
-        joinUrl: room.joinUrl,
-        createdAt: room.createdAt,
-        host: this.toRoomMember(room),
-        memberCount: await this.store.getMemberCount(room.id),
-      })),
+      rooms
+        .filter((room) => room.visibility !== "code_only")
+        .map(async (room) => ({
+          id: room.id,
+          name: room.name,
+          code: room.code,
+          joinUrl: room.joinUrl,
+          createdAt: room.createdAt,
+          host: this.toRoomMember(room),
+          memberCount: await this.store.getMemberCount(room.id),
+          genre: room.genre as RoomGenre,
+          visibility: room.visibility as RoomVisibility,
+        })),
     );
   }
 
   async createRoom({
     user,
     name,
+    genre,
+    visibility,
   }: {
     user: SessionUser;
     name?: string;
+    genre?: RoomGenre;
+    visibility?: RoomVisibility;
   }): Promise<Room> {
     const owner = this.toStoredRoomMember(user);
     const roomName = normalizeRoomName(name, owner.displayName);
@@ -72,6 +82,8 @@ export class RoomService {
         ownerUserId: owner.userId,
         ownerDisplayName: owner.displayName,
         ownerAvatarUrl: owner.avatarUrl,
+        genre: genre ?? "trap",
+        visibility: visibility ?? "public",
       };
 
       const created = await this.store.createRoom(room, owner);
@@ -185,6 +197,8 @@ export class RoomService {
         displayName: member.displayName,
         avatarUrl: member.avatarUrl,
       })),
+      genre: room.genre as RoomGenre,
+      visibility: room.visibility as RoomVisibility,
     };
   }
 
