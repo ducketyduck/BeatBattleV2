@@ -36,3 +36,6 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+
+# I cloned the old website into a Folder called reference so that I can adjust the styling to align
+reference/

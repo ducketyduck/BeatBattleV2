@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { authClient } from "../../lib/auth-client";
 import type { AuthSession } from "../../lib/auth";
+import { useToast } from "../../lib/toast";
 
 type UserMenuProps = {
   initialSession: AuthSession | null;
@@ -16,9 +17,9 @@ export function UserMenu({ initialSession }: UserMenuProps) {
   const dropdownId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const [openPathname, setOpenPathname] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const sessionState = authClient.useSession();
+  const toast = useToast();
   const session = sessionState.data ?? initialSession;
   const avatarUrl = session?.user.image ?? null;
   const avatarFallback = session?.user.name.slice(0, 1).toUpperCase() ?? "?";
@@ -47,8 +48,6 @@ export function UserMenu({ initialSession }: UserMenuProps) {
   }, []);
 
   async function handleSignOut() {
-    setErrorMessage(null);
-
     const result = await authClient.signOut({
       fetchOptions: {
         onSuccess: () => {
@@ -61,7 +60,7 @@ export function UserMenu({ initialSession }: UserMenuProps) {
     });
 
     if (result.error) {
-      setErrorMessage(result.error.message ?? "Sign-out failed.");
+      toast.error(result.error.message ?? "Sign-out failed.");
     }
   }
 
@@ -69,7 +68,7 @@ export function UserMenu({ initialSession }: UserMenuProps) {
     return (
       <Link
         href="/login"
-        className="bb-menu-item bb-login-chip font-display inline-flex flex-col items-center justify-center border-2 border-bb-border/60 bg-transparent px-4 py-2.5 text-center text-base uppercase text-bb-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bb-accent md:text-lg"
+        className="bb-menu-item bb-login-chip bb-text-depth pointer-events-auto font-display inline-flex flex-col items-center justify-center border-2 border-bb-border/60 bg-bb-surface/72 px-4 py-2.5 text-center text-base uppercase text-bb-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bb-accent md:text-lg"
       >
         LOG IN
       </Link>
@@ -90,11 +89,11 @@ export function UserMenu({ initialSession }: UserMenuProps) {
             currentPathname === pathname ? null : pathname,
           )
         }
-        className="bb-menu-item bb-user-trigger group relative inline-flex min-w-[13rem] items-center justify-between gap-3 border-2 border-bb-border/60 bg-transparent px-3 py-2.5 text-left uppercase text-bb-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bb-accent md:min-w-[15rem]"
+        className="bb-menu-item bb-user-trigger group relative inline-flex min-w-[13rem] items-center justify-between gap-3 border-2 border-bb-border/60 bg-bb-surface/72 px-3 py-2.5 text-left uppercase text-bb-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bb-accent md:min-w-[15rem]"
       >
         <span className="flex min-w-0 items-center gap-3">
           {avatarUrl ? (
-            <span className="mt-1 aspect-square h-full max-h-[3rem] shrink-0 self-stretch overflow-hidden border-2 border-bb-accent transition-[filter,border-color] duration-100 [transition-timing-function:steps(2,end)] group-hover:invert group-hover:border-bb-selection-ink md:max-h-[3.25rem]">
+            <span className="mt-1 aspect-square h-full max-h-[3rem] shrink-0 self-stretch overflow-hidden border-2 border-bb-accent transition-[filter,border-color] duration-180 ease-out group-hover:border-bb-selection-ink md:max-h-[3.25rem]">
               <Image
                 src={avatarUrl}
                 alt={`${session.user.name} avatar`}
@@ -106,12 +105,12 @@ export function UserMenu({ initialSession }: UserMenuProps) {
               />
             </span>
           ) : (
-            <span className="mt-1 flex aspect-square h-full max-h-[3rem] shrink-0 self-stretch items-center justify-center border-2 border-bb-accent bg-bb-surface font-display text-sm text-bb-muted transition-[filter,border-color,color,background-color] duration-100 [transition-timing-function:steps(2,end)] group-hover:invert group-hover:border-bb-selection-ink md:max-h-[3.25rem]">
+            <span className="mt-1 flex aspect-square h-full max-h-[3rem] shrink-0 self-stretch items-center justify-center border-2 border-bb-accent bg-bb-surface font-display text-sm text-bb-muted transition-[filter,border-color,color,background-color] duration-180 ease-out group-hover:border-bb-selection-ink md:max-h-[3.25rem]">
               {avatarFallback}
             </span>
           )}
-          <span className="flex min-w-0 flex-col items-start gap-y-1">
-            <span className="font-display truncate py-px leading-relaxed text-base md:text-lg">
+            <span className="flex min-w-0 flex-col items-start gap-y-1">
+            <span className="bb-text-depth-accent font-display truncate py-px leading-relaxed text-base md:text-lg">
               {session.user.name.toUpperCase()}
             </span>
             <span className="font-sans text-sm text-bb-muted-strong transition-colors group-hover:text-bb-selection-ink md:text-base">
@@ -141,17 +140,17 @@ export function UserMenu({ initialSession }: UserMenuProps) {
 
       <div
         id={dropdownId}
-        className={`bb-user-dropdown absolute top-full right-0 z-20 mt-1.5 w-[11.5rem] origin-top-right border-2 border-bb-border bg-bb-surface p-1.5 shadow-[6px_6px_0_0_var(--bb-shadow)] transition-[opacity,transform] duration-100 [transition-timing-function:steps(2,end)] md:w-[13rem] ${isOpen ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"}`}
+        className={`bb-user-dropdown absolute top-full right-0 z-20 mt-1.5 w-[11.5rem] origin-top-right border-2 border-bb-border bg-bb-surface p-1.5 shadow-[6px_6px_0_0_var(--bb-shadow)] transition-[opacity,transform] duration-180 ease-out md:w-[13rem] ${isOpen ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"}`}
       >
         <button
           type="button"
-          className="bb-menu-item w-full border-2 border-bb-border/60 bg-transparent px-3 py-2 text-left font-sans text-base uppercase text-bb-ink md:text-lg"
+          className="bb-menu-item w-full border-2 border-bb-border/60 bg-bb-surface/78 px-3 py-2 text-left font-sans text-base uppercase text-bb-ink md:text-lg"
         >
           PROFILE
         </button>
         <button
           type="button"
-          className="bb-menu-item mt-1.5 w-full border-2 border-bb-border/60 bg-transparent px-3 py-2 text-left font-sans text-base uppercase text-bb-ink md:text-lg"
+          className="bb-menu-item mt-1.5 w-full border-2 border-bb-border/60 bg-bb-surface/78 px-3 py-2 text-left font-sans text-base uppercase text-bb-ink md:text-lg"
         >
           SETTINGS
         </button>
@@ -159,17 +158,12 @@ export function UserMenu({ initialSession }: UserMenuProps) {
           type="button"
           onClick={handleSignOut}
           disabled={isPending}
-          className="bb-menu-item mt-1.5 w-full border-2 border-bb-border/60 bg-transparent px-3 py-2 text-left font-sans text-base uppercase text-bb-ink disabled:cursor-not-allowed disabled:opacity-60 md:text-lg"
+          className="bb-menu-item mt-1.5 w-full border-2 border-bb-border/60 bg-bb-surface/78 px-3 py-2 text-left font-sans text-base uppercase text-bb-ink disabled:cursor-not-allowed disabled:opacity-60 md:text-lg"
         >
           {isPending ? "LOGGING OUT..." : "LOG OUT"}
         </button>
       </div>
 
-      {errorMessage ? (
-        <p className="max-w-[15rem] text-right font-sans text-sm text-[#ff9d95]">
-          {errorMessage}
-        </p>
-      ) : null}
     </div>
   );
 }

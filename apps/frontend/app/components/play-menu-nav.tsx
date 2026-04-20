@@ -29,11 +29,13 @@ export function PlayMenuNav({
               ? "border-bb-selection-ink bg-bb-accent py-3.5 text-bb-selection-ink shadow-[0_3px_0_0_var(--bb-bg),0_6px_0_0_var(--bb-accent-deep)]"
               : item.featured
               ? "border-bb-accent bg-bb-accent/12 py-3.5 shadow-[0_0_0_2px_rgba(255,77,61,0.16)]"
-              : "border-bb-border/60 bg-transparent py-2.5"
+              : "border-bb-border/60 bg-bb-surface/72 py-2.5"
           }`}
         >
           <span
-            className={`font-display tracking-tight ${
+            className={`${
+              activeLabel === item.label ? "" : "bb-text-depth "
+            }font-display tracking-tight ${
               item.featured
                 ? "text-xl md:text-3xl lg:text-4xl"
                 : "text-lg md:text-2xl lg:text-3xl"

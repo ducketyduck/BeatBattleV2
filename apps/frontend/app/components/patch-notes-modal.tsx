@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PatchNoteEntry } from "../data/patch-notes";
 
 type PatchNotesModalProps = {
@@ -14,8 +14,40 @@ export function PatchNotesModal({
   onClose,
   entries,
 }: PatchNotesModalProps) {
+  const [isRendered, setIsRendered] = useState(isOpen);
+  const [isClosing, setIsClosing] = useState(false);
+  const closeTimeoutRef = useRef<number | null>(null);
+
   useEffect(() => {
-    if (!isOpen) {
+    if (closeTimeoutRef.current !== null) {
+      window.clearTimeout(closeTimeoutRef.current);
+      closeTimeoutRef.current = null;
+    }
+
+    if (isOpen) {
+      setIsRendered(true);
+      setIsClosing(false);
+      return;
+    }
+
+    setIsClosing(true);
+    closeTimeoutRef.current = window.setTimeout(() => {
+      setIsRendered(false);
+      setIsClosing(false);
+      closeTimeoutRef.current = null;
+    }, 250);
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimeoutRef.current !== null) {
+        window.clearTimeout(closeTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isRendered) {
       return;
     }
 
@@ -30,15 +62,19 @@ export function PatchNotesModal({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isRendered, onClose]);
 
-  if (!isOpen) {
+  if (!isRendered) {
     return null;
   }
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[rgba(7,3,3,0.82)] px-4 py-8"
+      className={`fixed inset-0 z-40 flex items-center justify-center bg-[rgba(7,3,3,0.82)] px-4 py-8 ${
+        isClosing
+          ? "animate-[bb-overlay-dim-out_250ms_ease-out_forwards]"
+          : "animate-[bb-overlay-dim-in_250ms_ease-out]"
+      }`}
       onClick={onClose}
     >
       <div
@@ -63,7 +99,7 @@ export function PatchNotesModal({
             <button
               type="button"
               onClick={onClose}
-              className="bb-menu-item flex h-9 w-9 items-center justify-center border-2 border-bb-border/60 bg-transparent text-base text-bb-ink"
+              className="bb-menu-item flex h-9 w-9 items-center justify-center border-2 border-bb-border/60 bg-bb-surface/78 text-base text-bb-ink"
               aria-label="Close patch notes"
             >
               X

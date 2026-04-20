@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { authClient } from "../../lib/auth-client";
+import { useToast } from "../../lib/toast";
 
 type DiscordSignInButtonProps = {
   callbackURL?: string;
@@ -12,19 +12,20 @@ export function DiscordSignInButton({
   callbackURL = "/",
   className,
 }: DiscordSignInButtonProps) {
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const sessionState = authClient.useSession();
+  const toast = useToast();
 
   async function handleDiscordSignIn() {
-    setErrorMessage(null);
-
     const result = await authClient.signIn.social({
       provider: "discord",
       callbackURL,
     });
 
     if (result.error) {
-      setErrorMessage(result.error.message ?? "Discord sign-in failed.");
+      toast.error(
+        result.error.message ?? "Discord sign-in failed.",
+        "Try again in a moment.",
+      );
     }
   }
 
@@ -36,11 +37,8 @@ export function DiscordSignInButton({
         disabled={sessionState.isPending}
         className={className}
       >
-        {sessionState.isPending ? "CONTACTING DISCORD..." : "SIGN IN WITH DISCORD"}
+        {sessionState.isPending ? "CONTACTING DISCORD..." : "LOG IN WITH DISCORD"}
       </button>
-      {errorMessage ? (
-        <p className="font-sans text-lg text-[#ff9d95]">{errorMessage}</p>
-      ) : null}
     </div>
   );
 }

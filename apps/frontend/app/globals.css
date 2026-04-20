@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+/* Main brand pixel Font for main (bigger) text */
 @font-face {
   font-family: "Pixeled";
   src: url("/fonts/Pixeled.ttf") format("truetype");
@@ -8,6 +9,7 @@
   font-display: swap;
 }
 
+/* Pixel Font for smaller text (legibility) */
 @font-face {
   font-family: "Body Pixeled";
   src: url("/fonts/BodyPixeled.ttf") format("truetype");
@@ -16,13 +18,14 @@
   font-display: swap;
 }
 
+/* Root variables for the entire website */
 :root {
   --font-body-pixeled: "Body Pixeled", "Trebuchet MS", "Verdana", sans-serif;
   --font-display-pixeled: "Pixeled", "Impact", "Haettenschweiler", sans-serif;
   --background: #070303;
   --foreground: #faf6f2;
   --bb-bg: #070303;
-  --bb-surface: #120808;
+  --bb-surface: #1a0d0d;
   --bb-ink: #faf6f2;
   --bb-muted: #cbb8ae;
   --bb-muted-strong: #9a8278;
@@ -30,13 +33,22 @@
   --bb-accent: #ff4d3d;
   --bb-accent-soft: #ff7e6f;
   --bb-accent-deep: #a91d20;
-  --bb-shadow: rgba(0, 0, 0, 0.42);
+  --bb-shadow: rgba(0, 0, 0, 0.5);
   --bb-selection-ink: #140808;
-  --bb-grid: rgba(255, 77, 61, 0.075);
-  --bb-scanline-dark: rgba(0, 0, 0, 0.25);
-  --bb-scanline-red: rgba(255, 0, 0, 0.03);
-  --bb-scanline-green: rgba(0, 255, 0, 0.01);
-  --bb-scanline-blue: rgba(0, 0, 255, 0.03);
+  --bb-grid: rgba(255, 77, 61, 0.15);
+
+  /* Chili Logo */
+  --bb-chili-logo-size: 120%;
+
+  /* Scanline effect */
+  --bb-scanline-dark: rgba(0, 0, 0, 0.7);
+  --bb-scanline-red: rgba(255, 0, 0, 0.06);
+  --bb-scanline-green: rgba(0, 255, 0, 0.02);
+  --bb-scanline-blue: rgba(0, 0, 255, 0.06);
+  
+  /* Text depth effect */
+  --bb-text-depth: 1.5px 1.5px 0 #6b5c58;
+  --bb-text-depth-accent: 1.5px 1.5px 0 rgba(138, 24, 18, 0.88);
 }
 
 @theme inline {
@@ -63,6 +75,7 @@
 
 html {
   background: var(--background);
+  font-size: 88%; /* Whole site is zoomed to 80% (It was too zoomed in before) */
 }
 
 body {
@@ -79,13 +92,36 @@ body {
   color: var(--bb-selection-ink);
 }
 
-@keyframes bb-float-chili {
-  from {
-    transform: translateY(0);
+.bb-text-depth {
+  text-shadow: var(--bb-text-depth);
+}
+
+.bb-text-depth-accent {
+  text-shadow: var(--bb-text-depth-accent);
+}
+
+.bb-menu-item:hover .bb-text-depth,
+.bb-menu-item:hover .bb-text-depth-accent {
+  text-shadow: none;
+}
+
+a.bb-text-depth:hover,
+button.bb-text-depth:hover {
+  text-shadow: none;
+}
+
+/* Corrected floating animation for chili logo */
+@keyframes bb-chili-logo-float {
+  0% {
+    transform: translateY(0) scale(var(--bb-chili-logo-size));
   }
 
-  to {
-    transform: translateY(-10px);
+  50% {
+    transform: translateY(-10px) scale(var(--bb-chili-logo-size));
+  }
+
+  100% {
+    transform: translateY(0) scale(var(--bb-chili-logo-size));
   }
 }
 
@@ -121,8 +157,54 @@ body {
   }
 }
 
-.bb-float-chili {
-  animation: bb-float-chili 2s ease-in-out infinite alternate;
+@keyframes bb-panel-open {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bb-panel-close {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* Overlay Dimming effect happens smoothly */
+@keyframes bb-overlay-dim-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bb-overlay-dim-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+.bb-chili-logo {
+  animation: bb-chili-logo-float 2.5s ease-in-out infinite;
+  will-change: transform;
 }
 
 .bb-red-grid {
@@ -153,13 +235,14 @@ body {
   background-size: 100% 4px, 3px 100%;
 }
 
+/* Better ease out anim style */
 .bb-menu-item {
   transition:
-    transform 120ms steps(2, end),
-    background-color 120ms steps(2, end),
-    color 120ms steps(2, end),
-    box-shadow 120ms steps(2, end),
-    border-color 120ms steps(2, end);
+    transform 180ms ease-out,
+    background-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out,
+    border-color 180ms ease-out;
 }
 
 .bb-menu-item:hover {
@@ -208,7 +291,7 @@ body {
 }
 
 .bb-room-panel {
-  animation: bb-panel-rise 180ms steps(4, end);
+  animation: bb-panel-rise 240ms ease-out;
   background-image:
     linear-gradient(rgba(255, 77, 61, 0.08), rgba(255, 77, 61, 0.01)),
     linear-gradient(90deg, rgba(255, 77, 61, 0.05) 1px, transparent 1px),
@@ -263,4 +346,76 @@ body {
     transparent 75%,
     rgba(255, 77, 61, 0.06)
   );
+}
+
+/* Reusable toast UI elements (error / presence) */
+.bb-toast-host {
+  pointer-events: none;
+}
+
+.bb-toast {
+  box-sizing: border-box;
+  opacity: 0;
+  transform: translateY(-0.35rem);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+  border-radius: 2px;
+  background: rgba(8, 6, 6, 0.94);
+  color: var(--bb-ink);
+}
+
+.bb-toast--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.bb-toast--error {
+  padding: 0.9rem 1rem 0.75rem;
+  text-align: left;
+  border: 1px solid rgba(220, 72, 72, 0.4);
+}
+
+.bb-toast__msg {
+  margin: 0;
+}
+
+.bb-toast__hint {
+  margin: 0;
+}
+
+.bb-toast__actions {
+  margin: 0;
+}
+
+.bb-toast--presence {
+  padding: 0.5rem 1rem;
+  text-align: center;
+  line-height: 1.35;
+  font-size: 0.8rem;
+}
+
+.bb-toast--presence-join {
+  border: 1px solid rgba(72, 160, 92, 0.95);
+  box-shadow: 0 0 0 1px rgba(72, 160, 92, 0.25);
+}
+
+.bb-toast--presence-leave {
+  border: 1px solid rgba(200, 72, 72, 0.95);
+  box-shadow: 0 0 0 1px rgba(200, 72, 72, 0.22);
+}
+
+.bb-toast--presence-kick {
+  border: 1px solid rgba(200, 64, 64, 0.95);
+  box-shadow: 0 0 0 1px rgba(200, 64, 64, 0.22);
+}
+
+.bb-toast--presence-rematch {
+  border: 1px solid rgba(200, 170, 72, 0.95);
+  box-shadow: 0 0 0 1px rgba(200, 170, 72, 0.22);
+}
+
+.bb-toast--presence-disconnect {
+  border: 1px solid rgba(130, 130, 150, 0.55);
+  box-shadow: 0 0 0 1px rgba(90, 90, 110, 0.2);
 }
