@@ -13,6 +13,7 @@ import {
 import { authClient } from "../../lib/auth-client";
 import type { AuthSession } from "../../lib/auth";
 import { getRoomSocketUrl } from "../../lib/room-socket";
+import { CustomTooltip } from "./custom-tooltip";
 import { PlayMenuNav } from "./play-menu-nav";
 
 type MenuItem = {
@@ -44,6 +45,7 @@ export function PlayMenuExperience({
 }: PlayMenuExperienceProps) {
   const sessionState = authClient.useSession();
   const session = sessionState.data ?? initialSession;
+  const isDiscordAuthenticated = Boolean(session?.user.id);
   const [isQuickBattleOpen, setIsQuickBattleOpen] = useState(
     initialRoomCode !== null,
   );
@@ -356,6 +358,12 @@ export function PlayMenuExperience({
         ? "Create Server"
         : "Browse Servers";
 
+  useEffect(() => {
+    if (!isDiscordAuthenticated && battleMode === "multiplayer") {
+      setBattleMode("singleplayer");
+    }
+  }, [battleMode, isDiscordAuthenticated]);
+
   return (
     <>
       <PlayMenuNav
@@ -381,8 +389,8 @@ export function PlayMenuExperience({
                 : "animate-[bb-modal-collapse_220ms_steps(6,end)]"
             } ${
               isMultiplayerMode
-                ? "grid h-[620px] max-w-5xl gap-4 pt-3 pr-3 pb-3 pl-3 lg:grid-cols-[320px_minmax(0,1fr)]"
-                : "h-[360px] max-w-[348px] pt-3 pr-3 pb-3 pl-3"
+                ? "grid h-[660px] max-w-[72rem] gap-5 pt-4 pr-4 pb-4 pl-4 lg:grid-cols-[360px_minmax(0,1fr)]"
+                : "h-[420px] max-w-[424px] pt-4 pr-4 pb-4 pl-4"
             }`}
           >
             <div className="pointer-events-none absolute inset-0 opacity-35">
@@ -390,15 +398,15 @@ export function PlayMenuExperience({
             </div>
 
             <aside
-              className={`relative z-20 flex min-h-0 w-full flex-col border-2 border-bb-border/70 bg-bb-surface/86 p-4 lg:w-[320px] ${
-                isMultiplayerMode ? "gap-4" : "gap-3"
+              className={`relative z-20 flex min-h-0 w-full flex-col border-2 border-bb-border/70 bg-bb-surface/86 p-5 lg:w-[360px] ${
+                isMultiplayerMode ? "gap-5" : "gap-4"
               }`}
             >
               <div className="relative z-30 pointer-events-auto border-2 border-bb-border/70 bg-[linear-gradient(160deg,rgba(255,77,61,0.18),rgba(18,8,8,0.92))] px-3 pt-2 pb-3">
                 <p className="font-display text-[1.65rem] uppercase leading-[1.6] tracking-[0.12em] text-bb-ink md:text-[2rem]">
                   Quick Battle
                 </p>
-                <div className="mt-5 grid w-full grid-cols-2 gap-1 border-2 border-bb-accent bg-bb-bg/70 p-1">
+                <div className="mt-5 grid w-full grid-cols-2 gap-2 border-2 border-bb-accent bg-bb-bg/70 p-2">
                   <button
                     type="button"
                     onMouseDown={(event) => {
@@ -415,27 +423,42 @@ export function PlayMenuExperience({
                   >
                     Singleplayer
                   </button>
-                  <button
-                    type="button"
-                    onMouseDown={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      setBattleMode("multiplayer");
-                    }}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      setBattleMode("multiplayer");
-                    }}
-                    className={modePillClass(battleMode === "multiplayer")}
-                  >
-                    Multiplayer
-                  </button>
+                  {isDiscordAuthenticated ? (
+                    <button
+                      type="button"
+                      onMouseDown={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setBattleMode("multiplayer");
+                      }}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setBattleMode("multiplayer");
+                      }}
+                      className={modePillClass(battleMode === "multiplayer")}
+                    >
+                      Multiplayer
+                    </button>
+                  ) : (
+                    <CustomTooltip
+                      content="You must log in to play multiplayer"
+                      className="w-full"
+                    >
+                      <button
+                        type="button"
+                        disabled
+                        className={modePillClass(false, true)}
+                      >
+                        Multiplayer
+                      </button>
+                    </CustomTooltip>
+                  )}
                 </div>
                 {battleMode === "singleplayer" ? (
                   <button
                     type="button"
-                    className="bb-menu-item mt-3 w-full border-2 border-bb-accent bg-bb-accent/14 px-3 py-2 font-display text-sm uppercase text-bb-ink"
+                    className="bb-menu-item mt-4 w-full border-2 border-bb-accent bg-bb-accent/14 px-4 py-2.5 font-display text-base uppercase text-bb-ink"
                   >
                     Play
                   </button>
@@ -670,11 +693,13 @@ export function PlayMenuExperience({
   );
 }
 
-function modePillClass(isActive: boolean) {
-  return `flex min-w-0 cursor-pointer items-center justify-center border px-2 py-2 text-center font-sans text-[0.55rem] uppercase tracking-[0.14em] transition-colors md:text-[0.6rem] ${
-    isActive
-      ? "border-bb-selection-ink bg-bb-accent text-bb-selection-ink"
-      : "border-transparent bg-transparent text-bb-muted hover:border-bb-accent/40 hover:text-bb-ink"
+function modePillClass(isActive: boolean, isDisabled = false) {
+  return `flex min-h-[3.15rem] min-w-0 items-center justify-center border px-3 py-2.5 text-center font-sans text-[0.68rem] uppercase tracking-[0.14em] transition-colors md:text-[0.74rem] ${
+    isDisabled
+      ? "cursor-not-allowed border-bb-border/40 bg-bb-bg/35 text-bb-muted/60"
+      : isActive
+        ? "cursor-pointer border-bb-selection-ink bg-bb-accent text-bb-selection-ink"
+        : "cursor-pointer border-transparent bg-transparent text-bb-muted hover:border-bb-accent/40 hover:text-bb-ink"
   }`;
 }
 
